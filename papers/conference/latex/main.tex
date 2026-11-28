@@ -74,14 +74,14 @@ The low three opcode bits $S_2S_1S_0$ name one of eight base functions, and $S_3
 \end{figure}
 
 \subsection{Isolation Cell and Enable Decoder}
+The isolation cell ISO$_k$ consists of one AND2 gate per operand bit, all driven by the enable EN$_k$. Each AND2 is a static CMOS NAND2 followed by an inverter, six transistors in all (Fig.~\ref{fig:iso}); ISO$_k$ holds four of them, or two for the NOT unit. A low EN$_k$ forces every input of unit $k$ to logic 0, so the unit's internal nodes stay quiet no matter how the operands change. A 3-to-8 decoder built from three inverters and twelve AND2 gates converts the base opcode into the one-hot enables EN$_0$--EN$_7$, which select the adder, subtractor, multiplier, divider, AND, OR, XOR and NOT units in that order. The decoder is shared by both isolated versions and works in parallel with the multiplexer select path, so it does not lengthen the output selection; on the operand side, the cell costs one AND2 propagation delay.
+
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.95\columnwidth]{fig2_isolation_bit.png}
 \caption{One bit of isolation cell ISO$_k$ at transistor level: a NAND2 (P1, P2, N1, N2) followed by an inverter (P3, N3). $X_k$ equals the operand bit $X$ while EN$_k$ = 1 and is held at 0 while EN$_k$ = 0.}
 \label{fig:iso}
 \end{figure}
-
-The isolation cell ISO$_k$ consists of one AND2 gate per operand bit, all driven by the enable EN$_k$. Each AND2 is a static CMOS NAND2 followed by an inverter, six transistors in all (Fig.~\ref{fig:iso}); ISO$_k$ holds four of them, or two for the NOT unit. A low EN$_k$ forces every input of unit $k$ to logic 0, so the unit's internal nodes stay quiet no matter how the operands change. A 3-to-8 decoder built from three inverters and twelve AND2 gates converts the base opcode into the one-hot enables EN$_0$--EN$_7$, which select the adder, subtractor, multiplier, divider, AND, OR, XOR and NOT units in that order. The decoder is shared by both isolated versions and works in parallel with the multiplexer select path, so it does not lengthen the output selection; on the operand side, the cell costs one AND2 propagation delay.
 
 \subsection{Full and Selective Isolation}
 Version A, \textit{full isolation}, places an isolation cell in front of every unit: four AND2 gates for each two-operand unit and two for the NOT unit, 30 gates in total. Version B, \textit{selective isolation}, guards just the adder, subtractor, multiplier and divider, using 16 AND2 gates. The AND, OR, XOR and NOT units are fed straight from the operand bus, and decoder outputs EN$_4$--EN$_7$ stay unused. Their four AND2 gates are kept so that both versions share one decoder; removing them would reduce version B to 150 transistors. Table~\ref{tab:hw} lists the added hardware, with an AND2 counted as six transistors (a NAND2 followed by an inverter) and an inverter as two. Full isolation adds 84 transistors more than selective isolation, all of them in front of the logic units.
@@ -142,7 +142,14 @@ Time (ns) & $A_1A_0B_1B_0$ & Time (ns) & $A_1A_0B_1B_0$\\
 
 \section{Results and Discussion}
 \subsection{Functional Verification}
-Each functional unit was verified for all operand pairs before integration. For both operand sets, the normal ALU and versions A and B produced the expected output in all sixteen opcode windows. At 0.8 V, the outputs of the power runs were inspected and follow the selected operation. Narrow pulses appear at some opcode transitions and are slightly wider in the isolated versions, because the multiplexer selects change at once while the enables reach the units through the decoder and the isolation gates. The outputs settle within each window, and they are absent from the power measurements, because the opcode is held fixed there.
+Each functional unit was verified for all operand pairs before integration. For both operand sets, the normal ALU and versions A and B produced the expected output in all sixteen opcode windows. At 0.8 V, the outputs of the power runs were inspected and follow the selected operation. Narrow pulses appear at some opcode transitions and are slightly wider in the isolated versions, because the multiplexer selects change at once while the enables reach the units through the decoder and the isolation gates. The outputs settle within each window, and they are absent from the power measurements, because the opcode is held fixed there. Fig.~\ref{fig:wave} shows the transient response of version B for the second operand set: the outputs follow the selected operation in every 5-ns window, and $Y_3$ rises only in the DIV windows, where $A/B = 2/3$ gives quotient 0 and remainder 2.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=1\columnwidth]{fig_wave_verB.png}
+\caption{Spectre transient response of version B at 1 V for $A = 2$, $B = 3$. The opcode $S_3$--$S_0$ steps through all sixteen codes every 5 ns; $Y_3$ is high only in the DIV windows (shaded), where the remainder is 2.}
+\label{fig:wave}
+\end{figure}
 
 \subsection{Average Power}
 \begin{table}[!t]
@@ -166,14 +173,14 @@ A saves (\%) & 31.6 & 30.1 & 52.1 & 72.2 & 67.7 & 52.1\\
 \end{tabular}
 \end{table}
 
+Table~\ref{tab:pow} and Fig.~\ref{fig:chart} show that both schemes reduce the power of every operation; the group means are 37.0\,\% (A) and 24.8\,\% (B) for the arithmetic operations and 63.3\,\% (A) and 59.0\,\% (B) for the logic operations. For the arithmetic operations, full isolation saves 30.1--52.1\,\% and selective isolation 20.1--35.3\,\%. The gap is caused by the logic units: in version B they see every operand change and continue to toggle even while an arithmetic result is being selected, whereas version A holds them idle as well. For the logic operations, both versions keep all four arithmetic units idle, and the savings rise to 52.1--72.2\,\% for version A and 50.0--64.5\,\% for version B. Here the two versions differ only in whether the other three logic units switch, so the difference is small: 4.1\,\% for XOR, 9.3\,\% for OR and 21.8\,\% for AND, measured relative to version B. Over the six operations, version A lowers the mean power by 48.5\,\% and version B by 39.8\,\%.
+
 \begin{figure}[!t]
 \centering
 \includegraphics[width=1\columnwidth]{fig3_power_chart.png}
 \caption{Average power of the six evaluated operations for the normal ALU and the two isolation schemes at $V_{DD}$ = 0.8 V.}
 \label{fig:chart}
 \end{figure}
-
-Table~\ref{tab:pow} and Fig.~\ref{fig:chart} show that both schemes reduce the power of every operation; the group means are 37.0\,\% (A) and 24.8\,\% (B) for the arithmetic operations and 63.3\,\% (A) and 59.0\,\% (B) for the logic operations. For the arithmetic operations, full isolation saves 30.1--52.1\,\% and selective isolation 20.1--35.3\,\%. The gap is caused by the logic units: in version B they see every operand change and continue to toggle even while an arithmetic result is being selected, whereas version A holds them idle as well. For the logic operations, both versions keep all four arithmetic units idle, and the savings rise to 52.1--72.2\,\% for version A and 50.0--64.5\,\% for version B. Here the two versions differ only in whether the other three logic units switch, so the difference is small: 4.1\,\% for XOR, 9.3\,\% for OR and 21.8\,\% for AND, measured relative to version B. Over the six operations, version A lowers the mean power by 48.5\,\% and version B by 39.8\,\%.
 
 The multiplier gains the most from isolation among the arithmetic operations (52.1\,\% and 35.3\,\%), because during MUL the adder, subtractor and divider, which contain the full adders and subtractors with the largest switched capacitance, are held idle. ADD and SUB gain less because the selected unit is itself one of the largest units.
 
