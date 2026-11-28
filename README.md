@@ -35,7 +35,7 @@ A multi-function ALU feeds operands **A** and **B** to all of its units at once:
 
 In CMOS, switching *is* power:
 
-$$P_{dyn} = \alpha \, C_L \, V_{DD}^{2} \, f$$
+$$P_{dyn} = \alpha C_L V_{DD}^{2} f$$
 
 So seven of eight units burn dynamic power for nothing, and all eight leak while they wait.
 
@@ -46,38 +46,38 @@ So seven of eight units burn dynamic power for nothing, and all eight leak while
 Every version keeps the **same eight units, four 8-to-1 multiplexers and invert stage**, so any difference in power comes only from the added circuitry.
 
 ```mermaid
-flowchart LR
-    OP["Opcode S2 S1 S0"] --> DEC["3-to-8 decoder"]
-    DEC -- "EN_k (one-hot)" --> ISO["ISO_k: AND gates<br/>hold idle inputs at 0"]
-    AB["Operands A, B"] --> ISO
-    ISO --> U["Unit k<br/>ADD · SUB · MUL · DIV<br/>AND · OR · XOR · NOT"]
-    DEC -. "EN_k → inverter" .-> PG["PMOS header<br/>(Version C)"]
-    PG -. "VVDD_k" .-> U
-    U --> MUX["8-to-1 MUX ×4"] --> INV["Invert stage<br/>(S3·S2)"] --> Y["Y3..Y0"]
-
+flowchart TB
+    AB(["Operands A, B"]) --> ISO["ISO_k · AND gates<br/>idle inputs held at 0"]
+    OP(["Opcode S2 S1 S0"]) --> DEC["3-to-8 decoder"]
+    DEC -- "EN_k, one-hot" --> ISO
+    ISO --> U["8 units<br/>ADD SUB MUL DIV · AND OR XOR NOT"]
+    DEC -. "Version C" .-> PG["PMOS header<br/>cuts idle units from VDD"]
+    PG -.-> U
+    U --> MUX["4 × 8-to-1 MUX + invert stage"] --> Y(["Y3..Y0"])
     classDef added fill:#0b2a33,stroke:#22d3ee,color:#e6f6fb
     classDef gate fill:#2a1416,stroke:#e66767,color:#fbe9e9
     class DEC,ISO added
     class PG gate
 ```
 
-<table>
-<tr>
-<th width="33%">Version A · full isolation</th>
-<th width="33%">Version B · arithmetic isolation</th>
-<th width="33%">Version C · isolation + power gating</th>
-</tr>
-<tr>
-<td><img src="assets/fig1_verA.png" alt="Version A block diagram"></td>
-<td><img src="assets/fig1_verB.png" alt="Version B block diagram"></td>
-<td><img src="assets/fig1_verC.png" alt="Version C block diagram"></td>
-</tr>
-<tr>
-<td>ISO cell in front of <b>all 8 units</b><br><b>+258 transistors</b></td>
-<td>ISO only on <b>ADD, SUB, MUL, DIV</b><br><b>+174 transistors</b></td>
-<td>Version B + <b>PMOS header</b> on each arithmetic unit<br><b>+186 transistors</b></td>
-</tr>
-</table>
+| | Version A · full isolation | Version B · arithmetic isolation | Version C · isolation + power gating |
+|---|---|---|---|
+| Isolation cells | all **8 units** | **ADD, SUB, MUL, DIV** only | **ADD, SUB, MUL, DIV** only |
+| Power gating | none | none | **PMOS header** on each arithmetic unit |
+| Added transistors | **+258** | **+174** | **+186** |
+
+<details>
+<summary><b>See the Version A circuit</b></summary>
+<img src="assets/fig1_verA.png" alt="Version A block diagram" width="100%">
+</details>
+<details>
+<summary><b>See the Version B circuit</b></summary>
+<img src="assets/fig1_verB.png" alt="Version B block diagram" width="100%">
+</details>
+<details>
+<summary><b>See the Version C circuit</b></summary>
+<img src="assets/fig1_verC.png" alt="Version C block diagram" width="100%">
+</details>
 
 ## 📊 Results
 
