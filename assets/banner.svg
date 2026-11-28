@@ -40,7 +40,7 @@
 <rect width="1200" height="400" rx="18" fill="url(#grid)" opacity=".55"/>
 <rect x="1" y="1" width="1198" height="398" rx="17" fill="none" stroke="#24324d"/>
 
-<text x="64" y="92" style="font:600 15px Consolas, SFMono-Regular, Menlo, monospace; fill:#22d3ee; letter-spacing:4px">UROP · SRM UNIVERSITY AP · 45 nm CMOS</text>
+<text x="64" y="92" style="font:600 15px Consolas, SFMono-Regular, Menlo, monospace; fill:#22d3ee; letter-spacing:4px">TRANSISTOR-LEVEL DESIGN · 45 nm CMOS</text>
 <text x="60" y="168" style="font:800 64px Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif; fill:url(#tg)">LOW-POWER</text>
 <text x="60" y="236" style="font:800 64px Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif; fill:#f0f3f8">2-BIT ALU</text>
 <text x="64" y="282" style="font:400 21px Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif; fill:#b8c2d4">Operand isolation × PMOS power gating,</text>

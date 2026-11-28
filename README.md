@@ -8,7 +8,6 @@
 ![gpdk045](https://img.shields.io/badge/Process-45%20nm%20gpdk045-a78bfa?style=for-the-badge&labelColor=0d1117)
 ![Spectre](https://img.shields.io/badge/Simulator-Spectre-3987e5?style=for-the-badge&labelColor=0d1117)
 ![Level](https://img.shields.io/badge/Design-Transistor%20level-199e70?style=for-the-badge&labelColor=0d1117)
-![UROP](https://img.shields.io/badge/UROP-SRM%20University%20AP-d95926?style=for-the-badge&labelColor=0d1117)
 
 ### Every time the operands change, an ALU computes **eight** answers and throws **seven** away.
 ### We stopped the seven. Then we measured exactly what it cost.
@@ -179,7 +178,7 @@ The gate-level build guides and SKILL scripts for the 4-bit ALU are in [`interac
 | 📘 **Journal paper** · full study at 1 V, all three versions, dynamic and static power | [PDF](papers/journal/journal_paper.pdf) · [LaTeX](papers/journal/latex) |
 | 📗 **Conference paper** · *Transistor-Overhead-Aware Selective Operand Isolation in a Low-Voltage CMOS ALU* (0.8 V), ICE 2027 | [PDF](papers/conference/conference_paper_ICE2027.pdf) · [LaTeX](papers/conference/latex) |
 | 📝 **Conference abstract** · IICE 2027 | [PDF](papers/conference_abstract/abstract_IICE2027.pdf) |
-| 🎓 **UROP** · presentation and final report | [Slides](urop/UROP_presentation.pptx) · [Report](urop/UROP_Report_LowPower_ALU.pdf) |
+| 🎓 **Project presentation** · slides and final report | [Slides](presentation/project_presentation.pptx) · [Report](presentation/project_report.pdf) |
 
 ## 📂 What's inside
 
@@ -189,7 +188,7 @@ Low-Power-ALU/
 │   ├── journal/              journal paper (PDF, Word) + LaTeX source
 │   ├── conference/           ICE 2027 paper (A4 template) + LaTeX source
 │   └── conference_abstract/  IICE 2027 abstract
-├── urop/                     UROP slides and final report
+├── presentation/             project slides and final report
 ├── reports/                  weekly progress reports
 ├── cadence_screenshots/      schematics, testbenches and waveforms, by stage
 ├── gate_level_figures/       decoder and divider gate-level diagrams
@@ -200,10 +199,9 @@ Low-Power-ALU/
 
 > 💡 The pages in `interactive_guides/` are self-contained HTML. Download one and open it in a browser to explore the schematics; nets light up as signals go high.
 
-## 👥 Team
+## 👤 Author
 
-**Driti Macherla** · **Nikhil Adapala**
-Guided by **Vinod Sharma**, Department of Electronics and Communication Engineering, SRM University AP
+**Driti Macherla**
 
 <div align="center">
 <sub>Built transistor by transistor in Cadence Virtuoso · 45 nm CMOS · 2026</sub>
