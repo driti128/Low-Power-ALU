@@ -38,7 +38,7 @@ vinodsarma.a@srmap.edu.in}}
 \maketitle
 
 \begin{abstract}
-Dynamic power dissipation is a major concern in multi-function arithmetic logic units (ALUs), where multiple functional units may experience unnecessary switching activity even when their outputs are not selected. Operand isolation can mitigate this redundant activity; however, its implementation introduces additional transistor overhead, which can become significant in narrow datapaths. This work presents a comparative investigation of full and selective operand isolation in a twelve-operation, 2-bit CMOS ALU implemented using 2-input static CMOS gates in a 45-nm technology at a reduced supply voltage of 0.8 V. Two isolation strategies are evaluated against an unmodified ALU while maintaining identical 3-to-8 enable decoding and output-selection networks. Full isolation, applied to all eight functional units, introduces 258 additional transistors, whereas selective isolation, targeting only the four arithmetic units, requires 174 additional transistors. Transistor-level simulations using Cadence Spectre across six representative operations demonstrate average power reductions of 48.5\% and 39.8\% for full and selective isolation, respectively. Notably, selective isolation achieves approximately 82\% of the power reduction obtained through full isolation with only 67\% of its transistor overhead. The results highlight the importance of accounting for isolation overhead when optimizing low-power datapaths and demonstrate that selective isolation can provide a more favorable power-saving efficiency than indiscriminate isolation.
+Dynamic power dissipation is a major concern in multi-function arithmetic logic units (ALUs), where multiple functional units may experience unnecessary switching activity even when their outputs are not selected. Operand isolation can mitigate this redundant activity; however, its implementation introduces additional transistor overhead, which can become significant in narrow datapaths. This work presents a comparative investigation of full and selective operand isolation in an eight-operation, 2-bit CMOS ALU implemented using 2-input static CMOS gates in a 45-nm technology at a reduced supply voltage of 0.8 V. Two isolation strategies are evaluated against an unmodified ALU while maintaining identical 3-to-8 enable decoding and output-selection networks. Full isolation, applied to all eight functional units, introduces 258 additional transistors, whereas selective isolation, targeting only the four arithmetic units, requires 174 additional transistors. Transistor-level simulations using Cadence Spectre across six representative operations demonstrate average power reductions of 48.5\% and 39.8\% for full and selective isolation, respectively. Notably, selective isolation achieves approximately 82\% of the power reduction obtained through full isolation with only 67\% of its transistor overhead. The results highlight the importance of accounting for isolation overhead when optimizing low-power datapaths and demonstrate that selective isolation can provide a more favorable power-saving efficiency than indiscriminate isolation.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -55,7 +55,7 @@ where $\alpha _k$ is the switching activity of unit $k$, $C_k$ its switched capa
 
 An ALU wastes activity by construction. Its functional units share the same operand bus and evaluate in parallel, while an output multiplexer forwards only one result. Each operand change therefore toggles internal nodes in every unit, including the units whose results are discarded. Operand isolation, also called guarded evaluation, holds the inputs of the unselected units constant so that they stop switching~\cite{correale1995,tiwari1998,munch2000}. Its benefit is conditional: the isolation logic must consume less power than the activity it removes~\cite{munch2000}. In a 2-bit ALU the logic units are a single gate per bit, so an isolation cell in front of a logic unit is as large as the unit itself. It is therefore not obvious whether every unit should be isolated or only the larger ones. Lowering the supply is itself a powerful energy lever, down to near- and subthreshold operation~\cite{calhoun2005,dreslinski2010}. The question is sharper at a reduced supply, where by (1) each avoided transition is worth less while the added transistors stay the same.
 
-This paper answers that question at the transistor level. Its contributions are as follows. First, it describes a twelve-operation 2-bit ALU that uses nothing but 2-input static CMOS gates and, because one opcode bit acts as an inversion flag, needs only four 8-to-1 multiplexers plus two XOR gates to select its outputs. Second, it implements full isolation of all eight units and selective isolation of the four arithmetic units with identical enable and selection logic. Third, it compares both schemes at a reduced supply of 0.8 V over six representative operations and introduces the saving per added transistor as a measure of how much each isolation cell contributes.
+This paper answers that question at the transistor level. Its contributions are as follows. First, it describes an eight-operation 2-bit ALU that uses nothing but 2-input static CMOS gates and selects its outputs with four 8-to-1 multiplexers. Second, it implements full isolation of all eight units and selective isolation of the four arithmetic units with identical enable and selection logic. Third, it compares both schemes at a reduced supply of 0.8 V over six representative operations and introduces the saving per added transistor as a measure of how much each isolation cell contributes.
 
 \section{Related Work}
 Operand isolation was applied to embedded processor datapaths to keep idle functional units from switching~\cite{correale1995}. Guarded evaluation derives the isolation condition from signals that already exist in the circuit~\cite{tiwari1998}, and automated insertion at the register-transfer level showed that isolation pays off only when the guarded unit is large compared with the guarding logic~\cite{munch2000}. Subsequent studies reduced the cost of the guarding circuitry, either by gating its supply during datapath synthesis~\cite{banerjee2006} or by switching the supply of a whole block with two transistors~\cite{siddhu2014}. For ALUs specifically, enabling just the block chosen by a decoder was reported to cut the power--delay product of an 8-bit design~\cite{telagam2018}. On datapath buses, control-signal gating serves the same purpose~\cite{kapadia1999}, and unequal path delays add glitch power that isolation can also suppress~\cite{favalli1995}. Because the ALU contains no registers, clock gating~\cite{benini2001} has nothing to act on, and supply gating with high-threshold sleep transistors~\cite{mutoh1995} targets leakage rather than switching activity. Most reported results concern wide datapaths, in which the guarded units are much larger than an AND gate. This work examines the opposite limit, a 2-bit ALU in which some units are no larger than their isolation cells.
@@ -64,28 +64,28 @@ Operand isolation was applied to embedded processor datapaths to keep idle funct
 \subsection{Functional Units and Output Selection}
 All units take the 2-bit operands $A = A_1A_0$ and $B = B_1B_0$ and use only NOT, AND2, OR2 and XOR2 gates. The adder chains two full adders through their carry, the subtractor chains two full subtractors through their borrow, the multiplier a 2 $\times$ 2 array, and the divider a combinational circuit that produces a 2-bit quotient and remainder. The AND, OR and XOR units contain one gate per bit, and the NOT unit two inverters.
 
-The low three opcode bits $S_2S_1S_0$ name one of eight base functions, and $S_3$ requests inversion. For every output bit, an 8-to-1 multiplexer, realized as a tree of seven 2-to-1 multiplexers, forwards the result of the named function. An invert stage then computes INV $= S_3S_2$ and XORs it onto $Y_1$ and $Y_0$, which turns AND, OR, XOR and NOT $A$ into NAND, NOR, XNOR and PASS $A$ without additional units. The ALU thus performs twelve operations with eight units, as shown in Fig.~\ref{fig:arch}. Table~\ref{tab:op} lists the opcode of every operation.
+The opcode bits $S_2S_1S_0$ select one of the eight operations. For every output bit, an 8-to-1 multiplexer, realized as a tree of seven 2-to-1 multiplexers, forwards the result of the selected unit. The low output bits $Y_1$ and $Y_0$ then pass through two XOR2 gates whose common control input is held at 0 ($S_3 = 0$) throughout this work, so they forward the multiplexer outputs unchanged. The ALU thus performs eight operations with eight units, as shown in Fig.~\ref{fig:arch}. Table~\ref{tab:op} lists the opcode of every operation.
 
 \begin{table}[!t]
 \caption{Opcode Map of the ALU}
 \label{tab:op}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}cll|cl@{}}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}cll@{}}
 \toprule
-$S_3S_2S_1S_0$ & Operation & Output $Y_3Y_2Y_1Y_0$ & $S_3S_2S_1S_0$ & Operation\\
+$S_2S_1S_0$ & Operation & Output $Y_3Y_2Y_1Y_0$\\
 \midrule
-0000 & ADD$^{*}$ & $0\,C_{out}S_1S_0$ & & \\
-0001 & SUB$^{*}$ & $0\,B_{out}D_1D_0$ & & \\
-0010 & MUL$^{*}$ & $P_3P_2P_1P_0$ & & \\
-0011 & DIV & $R_1R_0Q_1Q_0$ & & \\
-0100 & AND$^{*}$ & $0\,0\,(A_iB_i)$ & 1100 & NAND\\
-0101 & OR$^{*}$ & $0\,0\,(A_i{+}B_i)$ & 1101 & NOR\\
-0110 & XOR$^{*}$ & $0\,0\,(A_i{\oplus}B_i)$ & 1110 & XNOR\\
-0111 & NOT $A$ & $0\,0\,\overline{A_1}\,\overline{A_0}$ & 1111 & PASS $A$\\
+000 & ADD$^{*}$ & $0\,C_{out}S_1S_0$\\
+001 & SUB$^{*}$ & $0\,B_{out}D_1D_0$\\
+010 & MUL$^{*}$ & $P_3P_2P_1P_0$\\
+011 & DIV & $R_1R_0Q_1Q_0$\\
+100 & AND$^{*}$ & $0\,0\,(A_1B_1)(A_0B_0)$\\
+101 & OR$^{*}$ & $0\,0\,(A_1{+}B_1)(A_0{+}B_0)$\\
+110 & XOR$^{*}$ & $0\,0\,(A_1{\oplus}B_1)(A_0{\oplus}B_0)$\\
+111 & NOT $A$ & $0\,0\,\overline{A_1}\,\overline{A_0}$\\
 \bottomrule
-\multicolumn{5}{@{}l}{\scriptsize $^{*}$Evaluated for power at 0.8 V. Codes 1000--1011 repeat ADD--DIV.}
+\multicolumn{3}{@{}l}{\scriptsize $^{*}$Evaluated for power at 0.8 V. In all runs, $S_3 = 0$.}
 \end{tabular}
 \end{table}
 
@@ -133,7 +133,7 @@ Sum &  & 30 & 258 & 174\\
 \section{Simulation Setup}
 Every gate was drawn as a transistor-level schematic in Cadence Virtuoso with the generic 45-nm kit gpdk045 (typical corner, 27 $^\circ$C); verified gates were then combined into units and the units into the three ALUs. Spectre transient simulation was used throughout, with a 10-fF load on each output. All three designs share the testbench, loads, sources and simulator settings.
 
-Function was first checked at the nominal 1-V supply by stepping the opcode through all sixteen codes every 5 ns, changing one bit per step, for two operand sets ($A = 3$, $B = 2$ and $A = 2$, $B = 3$). All power results were then obtained at a reduced supply of $V_{DD}$ = 0.8 V, with the operand pulses (0 to 0.8 V, 20-ps edges) and the opcode levels scaled to the same supply. For power, the opcode was held constant by DC sources and the four operand bits were driven by pulse sources arranged so that exactly one bit changes every 5 ns; all sixteen operand combinations occur every 80 ns, and the average of the total supply power was taken over 200 ns. The single-bit-change order, listed in Table~\ref{tab:seq}, avoids spurious transitions caused by two inputs switching at almost the same time, so that the measured power reflects the logic function and not the stimulus. Six representative operations were evaluated: ADD, SUB and MUL for the arithmetic units and AND, OR and XOR for the logic units. The saving of version $v$ relative to the unmodified (normal) ALU is
+Function was first checked at the nominal 1-V supply by stepping the opcode through the eight operations every 5 ns, changing one bit per step, for two operand sets ($A = 3$, $B = 2$ and $A = 2$, $B = 3$). All power results were then obtained at a reduced supply of $V_{DD}$ = 0.8 V, with the operand pulses (0 to 0.8 V, 20-ps edges) and the opcode levels scaled to the same supply. For power, the opcode was held constant by DC sources and the four operand bits were driven by pulse sources arranged so that exactly one bit changes every 5 ns; all sixteen operand combinations occur every 80 ns, and the average of the total supply power was taken over 200 ns. The single-bit-change order, listed in Table~\ref{tab:seq}, avoids spurious transitions caused by two inputs switching at almost the same time, so that the measured power reflects the logic function and not the stimulus. Six representative operations were evaluated: ADD, SUB and MUL for the arithmetic units and AND, OR and XOR for the logic units. The saving of version $v$ relative to the unmodified (normal) ALU is
 \begin{equation}
 S_v = 1 - \frac{P_v}{P_{\mathrm{normal}}},
 \label{eq:red}
@@ -165,12 +165,12 @@ Time (ns) & $A_1A_0B_1B_0$ & Time (ns) & $A_1A_0B_1B_0$\\
 
 \section{Results and Discussion}
 \subsection{Functional Verification}
-Each functional unit was verified for all operand pairs before integration. For both operand sets, the normal ALU and versions A and B produced the expected output in all sixteen opcode windows. At 0.8 V, the outputs of the power runs were inspected and follow the selected operation. Narrow pulses appear at some opcode transitions and are slightly wider in the isolated versions, because the multiplexer selects change at once while the enables reach the units through the decoder and the isolation gates. The outputs settle within each window, and they are absent from the power measurements, because the opcode is held fixed there. Fig.~\ref{fig:wave} shows the transient response of version B for the second operand set: the outputs follow the selected operation in every 5-ns window, and $Y_3$ rises only in the DIV windows, where $A/B = 2/3$ gives quotient 0 and remainder 2.
+Each functional unit was verified for all operand pairs before integration. For both operand sets, the normal ALU and versions A and B produced the expected output in all eight operation windows. At 0.8 V, the outputs of the power runs were inspected and follow the selected operation. Narrow pulses appear at some opcode transitions and are slightly wider in the isolated versions, because the multiplexer selects change at once while the enables reach the units through the decoder and the isolation gates. The outputs settle within each window, and they are absent from the power measurements, because the opcode is held fixed there. Fig.~\ref{fig:wave} shows the transient response of version B for the second operand set: the outputs follow the selected operation in every 5-ns window, and $Y_3$ rises only in the DIV window, where $A/B = 2/3$ gives quotient 0 and remainder 2.
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=1\columnwidth]{fig_wave_verB.png}
-\caption{Spectre transient response of version B at 1 V for $A = 2$, $B = 3$. The opcode $S_3$--$S_0$ steps through all sixteen codes every 5 ns; $Y_3$ is high only in the DIV windows (shaded), where the remainder is 2.}
+\caption{Spectre transient response of version B at 1 V for $A = 2$, $B = 3$ over the eight operations. The opcode $S_2S_1S_0$ changes one bit every 5 ns; $Y_3$ is high only in the DIV window (shaded), where the remainder is 2.}
 \label{fig:wave}
 \end{figure}
 
@@ -248,7 +248,7 @@ Fig.~\ref{fig:eta} makes the diminishing return visible: the logic isolation cel
 The results support a simple rule: isolate a unit when its switched capacitance is clearly larger than that of its isolation cell. In the 2-bit ALU, all four arithmetic units satisfy this rule and the single-gate logic units do not, although isolating them still lowers power. When minimum power is the only goal, full isolation is preferable; when area and the leakage of the added gates~\cite{roy2003} also matter, selective isolation gives the better trade-off. A reduced supply strengthens this rule, because each avoided transition saves less energy (1) while the area and leakage of the cells remain. For wider operands, the logic units and their isolation cells grow linearly with the word length, whereas the multiplier and divider grow faster, so the case for isolating only the arithmetic units is expected to strengthen. The energy and delay of frequent opcode changes were not evaluated and remain to be studied.
 
 \section{Conclusion}
-Full and selective operand isolation were evaluated for a 2-bit ALU with twelve functions, implemented in 45-nm CMOS from two-input gates only, sharing one enable decoder and one selection network, and operated at a reduced supply of 0.8 V. Over six representative operations, full isolation lowered the average power by 48.5\,\% and selective isolation by 39.8\,\% relative to the unmodified ALU, with savings of up to 72.2\,\% for the logic operations. Measured per added transistor, selective isolation is the most effective scheme, 5.5 nW per transistor, while the isolation cells of the single-gate logic units return only 2.5 nW per transistor. In narrow datapaths, isolating only the large arithmetic units therefore captures most of the benefit at two-thirds of the hardware cost. Future work includes the delay and energy cost of opcode changes, the leakage of the added cells at reduced supply, and the extension to wider operands.
+Full and selective operand isolation were evaluated for a 2-bit ALU with eight functions, implemented in 45-nm CMOS from two-input gates only, sharing one enable decoder and one selection network, and operated at a reduced supply of 0.8 V. Over six representative operations, full isolation lowered the average power by 48.5\,\% and selective isolation by 39.8\,\% relative to the unmodified ALU, with savings of up to 72.2\,\% for the logic operations. Measured per added transistor, selective isolation is the most effective scheme, 5.5 nW per transistor, while the isolation cells of the single-gate logic units return only 2.5 nW per transistor. In narrow datapaths, isolating only the large arithmetic units therefore captures most of the benefit at two-thirds of the hardware cost. Future work includes the delay and energy cost of opcode changes, the leakage of the added cells at reduced supply, and the extension to wider operands.
 
 \balance
 \begin{thebibliography}{00}
