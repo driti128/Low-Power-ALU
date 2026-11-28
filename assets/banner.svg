@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="Low-Power 2-Bit ALU: operand isolation and PMOS power gating in 45 nm CMOS">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#070b14"/><stop offset="1" stop-color="#111a2e"/></linearGradient>
+  <linearGradient id="tg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+  <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#1c2840" stroke-width="1"/></pattern>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<style>
+  .box { fill:#0d1424; stroke:#2b3a57; stroke-width:1.5; }
+  .ut { font:700 17px Consolas, SFMono-Regular, Menlo, monospace; fill:#4d5b78; text-anchor:middle; }
+  .iso { fill:#1b2740; }
+  .isot { font:700 7.5px Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif; fill:#55688c; text-anchor:middle; letter-spacing:1px; }
+  .feed { stroke:#24324d; stroke-width:2; }
+  .u { opacity:.55; }
+  @keyframes sel {
+    0%   { opacity:1; }
+    12%  { opacity:1; }
+    13%  { opacity:.55; }
+    100% { opacity:.55; }
+  }
+  @keyframes boxon { 0%,12% { stroke:#22d3ee; fill:#0b2a33; } 13%,100% { stroke:#2b3a57; fill:#0d1424; } }
+  @keyframes txton { 0%,12% { fill:#22d3ee; } 13%,100% { fill:#4d5b78; } }
+  @keyframes isoon { 0%,12% { fill:#22d3ee; } 13%,100% { fill:#1b2740; } }
+  @keyframes feedon { 0%,12% { stroke:#22d3ee; } 13%,100% { stroke:#24324d; } }
+  .u0 { animation: sel 8s infinite; animation-delay: 0s; }
+.u1 { animation: sel 8s infinite; animation-delay: 1s; }
+.u2 { animation: sel 8s infinite; animation-delay: 2s; }
+.u3 { animation: sel 8s infinite; animation-delay: 3s; }
+.u4 { animation: sel 8s infinite; animation-delay: 4s; }
+.u5 { animation: sel 8s infinite; animation-delay: 5s; }
+.u6 { animation: sel 8s infinite; animation-delay: 6s; }
+.u7 { animation: sel 8s infinite; animation-delay: 7s; }
+  .u0 .box{animation:boxon 8s infinite;animation-delay:0s} .u0 .ut{animation:txton 8s infinite;animation-delay:0s} .u0 .iso{animation:isoon 8s infinite;animation-delay:0s} .u0 .feed{animation:feedon 8s infinite;animation-delay:0s}.u1 .box{animation:boxon 8s infinite;animation-delay:1s} .u1 .ut{animation:txton 8s infinite;animation-delay:1s} .u1 .iso{animation:isoon 8s infinite;animation-delay:1s} .u1 .feed{animation:feedon 8s infinite;animation-delay:1s}.u2 .box{animation:boxon 8s infinite;animation-delay:2s} .u2 .ut{animation:txton 8s infinite;animation-delay:2s} .u2 .iso{animation:isoon 8s infinite;animation-delay:2s} .u2 .feed{animation:feedon 8s infinite;animation-delay:2s}.u3 .box{animation:boxon 8s infinite;animation-delay:3s} .u3 .ut{animation:txton 8s infinite;animation-delay:3s} .u3 .iso{animation:isoon 8s infinite;animation-delay:3s} .u3 .feed{animation:feedon 8s infinite;animation-delay:3s}.u4 .box{animation:boxon 8s infinite;animation-delay:4s} .u4 .ut{animation:txton 8s infinite;animation-delay:4s} .u4 .iso{animation:isoon 8s infinite;animation-delay:4s} .u4 .feed{animation:feedon 8s infinite;animation-delay:4s}.u5 .box{animation:boxon 8s infinite;animation-delay:5s} .u5 .ut{animation:txton 8s infinite;animation-delay:5s} .u5 .iso{animation:isoon 8s infinite;animation-delay:5s} .u5 .feed{animation:feedon 8s infinite;animation-delay:5s}.u6 .box{animation:boxon 8s infinite;animation-delay:6s} .u6 .ut{animation:txton 8s infinite;animation-delay:6s} .u6 .iso{animation:isoon 8s infinite;animation-delay:6s} .u6 .feed{animation:feedon 8s infinite;animation-delay:6s}.u7 .box{animation:boxon 8s infinite;animation-delay:7s} .u7 .ut{animation:txton 8s infinite;animation-delay:7s} .u7 .iso{animation:isoon 8s infinite;animation-delay:7s} .u7 .feed{animation:feedon 8s infinite;animation-delay:7s}
+  .bus { stroke:#22d3ee; stroke-width:3; stroke-dasharray:10 12; animation:flow 1.2s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset:-44; } }
+  .pulse { animation:pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:.35; } 50% { opacity:1; } }
+</style>
+<rect width="1200" height="400" rx="18" fill="url(#bg)"/>
+<rect width="1200" height="400" rx="18" fill="url(#grid)" opacity=".55"/>
+<rect x="1" y="1" width="1198" height="398" rx="17" fill="none" stroke="#24324d"/>
+
+<text x="64" y="92" style="font:600 15px Consolas, SFMono-Regular, Menlo, monospace; fill:#22d3ee; letter-spacing:4px">UROP · SRM UNIVERSITY AP · 45 nm CMOS</text>
+<text x="60" y="168" style="font:800 64px Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif; fill:url(#tg)">LOW-POWER</text>
+<text x="60" y="236" style="font:800 64px Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif; fill:#f0f3f8">2-BIT ALU</text>
+<text x="64" y="282" style="font:400 21px Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif; fill:#b8c2d4">Operand isolation × PMOS power gating,</text>
+<text x="64" y="310" style="font:400 21px Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif; fill:#b8c2d4">built and measured transistor by transistor.</text>
+<g transform="translate(64 340)">
+  <rect width="218" height="34" rx="17" fill="#0b2a33" stroke="#22d3ee"/>
+  <text x="109" y="23" style="font:700 16px Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif; fill:#22d3ee; text-anchor:middle">−56.3 % average power</text>
+  <rect x="232" width="196" height="34" rx="17" fill="#1d1836" stroke="#a78bfa"/>
+  <text x="330" y="23" style="font:700 16px Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif; fill:#a78bfa; text-anchor:middle">12 ops · 8 units</text>
+</g>
+
+<text x="928" y="62" style="font:600 13px Consolas, SFMono-Regular, Menlo, monospace; fill:#7d8aa3; text-anchor:middle; letter-spacing:2px">OPERANDS A, B</text>
+<line x1="700" y1="118" x2="1156" y2="118" class="bus"/>
+<line x1="928" y1="72" x2="928" y2="118" class="bus"/>
+
+  <g class="u u0">
+    <line x1="752.0" y1="118" x2="752.0" y2="150" class="feed"/>
+    <rect x="700" y="138" width="104" height="10" rx="3" class="iso"/>
+    <text x="752.0" y="145.5" class="isot">ISO</text>
+    <rect x="700" y="150" width="104" height="50" rx="9" class="box"/>
+    <text x="752.0" y="181" class="ut">ADD</text>
+  </g>
+  <g class="u u1">
+    <line x1="872.0" y1="118" x2="872.0" y2="150" class="feed"/>
+    <rect x="820" y="138" width="104" height="10" rx="3" class="iso"/>
+    <text x="872.0" y="145.5" class="isot">ISO</text>
+    <rect x="820" y="150" width="104" height="50" rx="9" class="box"/>
+    <text x="872.0" y="181" class="ut">SUB</text>
+  </g>
+  <g class="u u2">
+    <line x1="992.0" y1="118" x2="992.0" y2="150" class="feed"/>
+    <rect x="940" y="138" width="104" height="10" rx="3" class="iso"/>
+    <text x="992.0" y="145.5" class="isot">ISO</text>
+    <rect x="940" y="150" width="104" height="50" rx="9" class="box"/>
+    <text x="992.0" y="181" class="ut">MUL</text>
+  </g>
+  <g class="u u3">
+    <line x1="1112.0" y1="118" x2="1112.0" y2="150" class="feed"/>
+    <rect x="1060" y="138" width="104" height="10" rx="3" class="iso"/>
+    <text x="1112.0" y="145.5" class="isot">ISO</text>
+    <rect x="1060" y="150" width="104" height="50" rx="9" class="box"/>
+    <text x="1112.0" y="181" class="ut">DIV</text>
+  </g>
+  <g class="u u4">
+    <line x1="752.0" y1="118" x2="752.0" y2="222" class="feed"/>
+    <rect x="700" y="210" width="104" height="10" rx="3" class="iso"/>
+    <text x="752.0" y="217.5" class="isot">ISO</text>
+    <rect x="700" y="222" width="104" height="50" rx="9" class="box"/>
+    <text x="752.0" y="253" class="ut">AND</text>
+  </g>
+  <g class="u u5">
+    <line x1="872.0" y1="118" x2="872.0" y2="222" class="feed"/>
+    <rect x="820" y="210" width="104" height="10" rx="3" class="iso"/>
+    <text x="872.0" y="217.5" class="isot">ISO</text>
+    <rect x="820" y="222" width="104" height="50" rx="9" class="box"/>
+    <text x="872.0" y="253" class="ut">OR</text>
+  </g>
+  <g class="u u6">
+    <line x1="992.0" y1="118" x2="992.0" y2="222" class="feed"/>
+    <rect x="940" y="210" width="104" height="10" rx="3" class="iso"/>
+    <text x="992.0" y="217.5" class="isot">ISO</text>
+    <rect x="940" y="222" width="104" height="50" rx="9" class="box"/>
+    <text x="992.0" y="253" class="ut">XOR</text>
+  </g>
+  <g class="u u7">
+    <line x1="1112.0" y1="118" x2="1112.0" y2="222" class="feed"/>
+    <rect x="1060" y="210" width="104" height="10" rx="3" class="iso"/>
+    <text x="1112.0" y="217.5" class="isot">ISO</text>
+    <rect x="1060" y="222" width="104" height="50" rx="9" class="box"/>
+    <text x="1112.0" y="253" class="ut">NOT</text>
+  </g>
+<path d="M700 330 H1156" stroke="#24324d" stroke-width="2"/>
+<rect x="858" y="314" width="140" height="34" rx="9" fill="#151d33" stroke="#a78bfa"/>
+<text x="928" y="337" style="font:700 15px Consolas, SFMono-Regular, Menlo, monospace; fill:#a78bfa; text-anchor:middle">8:1 MUX → Y</text>
+<text x="928" y="378" class="pulse" style="font:600 14px Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif; fill:#b8c2d4; text-anchor:middle">only the selected unit switches · the other 7 are held still</text>
+</svg>
