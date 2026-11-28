@@ -1,0 +1,400 @@
+<title>4-Bit Slice ALU</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column of build steps on a schematic-grid paper, each step = diagram + pin-to-net table */
+:root{
+  --paper:#F6F8F4; --grid:#E2E7DF; --ink:#1E2A3A; --muted:#5A6676;
+  --wire:#7A8796; --hi:#E8590C; --gate:#FFFFFF; --panel:#FFFFFF; --line:#D5DBD2;
+  --accent:#0E6E6D; --row:#FFF1E6; --ok:#2B7A3D; --bad:#B42318; --okbg:#E7F4EA; --badbg:#FDECEA;
+  --sans:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4;
+    --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+    --accent:#4FC2C0; --row:#3A2414; --ok:#7BD38E; --bad:#FF8A80; --okbg:#16301E; --badbg:#3A1715; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4;
+  --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+  --accent:#4FC2C0; --row:#3A2414; --ok:#7BD38E; --bad:#FF8A80; --okbg:#16301E; --badbg:#3A1715; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  font-family:var(--sans); color:var(--ink); background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px; line-height:1.55; font-size:17px;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+main{max-width:1100px;margin:0 auto;padding-block:32px 64px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 10px;letter-spacing:-0.01em;text-wrap:balance}
+h2{font-size:22px;margin:0 0 8px;text-wrap:balance}
+h3{font-size:17px;margin:18px 0 6px}
+p{max-width:72ch;margin:0 0 12px}
+code,.mono{font-family:var(--mono);font-size:0.9em}
+.lede{color:var(--muted)}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:22px}
+.tag{display:inline-block;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.diagram{overflow-x:auto;margin:10px 0 6px}
+.diagram svg{display:block;min-width:620px;width:100%;height:auto}
+.tbl{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;font-size:15px;min-width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--paper);font-weight:700}
+td.mono,th.mono{font-family:var(--mono);font-size:14px}
+tr.hl td{background:var(--row)}
+.note{border-left:3px solid var(--hi);padding:8px 12px;margin:12px 0;background:var(--row);border-radius:0;max-width:72ch}
+.warn{border-left-color:var(--bad);background:var(--badbg)}
+ol.howto{margin:6px 0 12px;padding-left:22px;max-width:72ch}
+ol.howto li{margin:4px 0}
+kbd{font-family:var(--mono);font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--gate)}
+/* svg parts */
+.blk{fill:var(--gate);stroke:var(--ink);stroke-width:1.5}
+.blk2{fill:var(--gate);stroke:var(--accent);stroke-width:1.5}
+.w{stroke:var(--wire);stroke-width:1.5;fill:none}
+.c{stroke:var(--hi);stroke-width:2.2;fill:none}
+.pin{fill:var(--accent)}
+.pinh{fill:var(--hi)}
+.tx{fill:var(--ink);font:13px var(--mono)}
+.txb{fill:var(--ink);font:700 15px var(--sans)}
+.txm{fill:var(--muted);font:12px var(--mono)}
+.txh{fill:var(--hi);font:600 13px var(--mono)}
+/* simulator */
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:12px}
+.ctl{display:flex;flex-direction:column;gap:12px}
+.bits{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bits span.lab{font:600 15px var(--mono);min-width:22px}
+.bit{font:600 16px var(--mono);width:40px;height:40px;border-radius:8px;border:2px solid var(--line);background:var(--gate);color:var(--muted);cursor:pointer}
+.bit[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--okbg)}
+.bit:focus-visible,select:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.dec{font:14px var(--mono);color:var(--muted);margin-left:6px}
+select{font:600 15px var(--mono);padding:8px 10px;border-radius:8px;border:2px solid var(--line);background:var(--gate);color:var(--ink);max-width:100%}
+.out{display:flex;flex-direction:column;gap:10px;min-width:0}
+.slices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sl{border:1px solid var(--line);border-radius:10px;padding:10px;font:14px var(--mono);background:var(--paper)}
+.sl b{font-family:var(--sans)}
+.result{border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+.ybits{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.yb{display:flex;flex-direction:column;align-items:center;font:12px var(--mono);color:var(--muted)}
+.yb i{font:600 20px var(--mono);font-style:normal;color:var(--ink);width:38px;height:38px;display:grid;place-items:center;border:2px solid var(--line);border-radius:8px;background:var(--gate)}
+.yb i.one{border-color:var(--accent);color:var(--accent)}
+.verdict{font-weight:700;padding:6px 10px;border-radius:8px;display:inline-block}
+.verdict.ok{color:var(--ok);background:var(--okbg)}
+.verdict.bad{color:var(--bad);background:var(--badbg)}
+@media (max-width:520px){.slices{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<main>
+<span class="tag">Second paper · 4-bit version</span>
+<h1>4-Bit Slice ALU</h1>
+<p class="lede">Two copies of your verified 2-bit ALU, joined like a ripple-carry adder. The lower copy handles bits 1–0, the upper copy handles bits 3–2, and the carry (or borrow) passes from the lower copy to the upper one. Every step below has a drawing and a pin-to-net table.</p>
+<div class="note"><b>What works:</b> ADD, SUB, AND, OR, XOR, NOT A, NAND, NOR, XNOR, PASS A (10 operations). <b>What does not:</b> MUL and DIV give wrong answers in this method. Confirm with your guide that a 10-operation 4-bit ALU is acceptable before building.</div>
+
+<!-- OVERVIEW -->
+<section class="step" id="overview">
+<span class="tag">Overview</span>
+<h2>The whole 4-bit ALU (cell ALU4_VER1)</h2>
+<div class="diagram"><svg viewBox="0 0 760 380" role="img" aria-labelledby="ov-t"><title id="ov-t">Two ALU2_SLICE blocks; the low slice Y2 output feeds the high slice CIN input</title>
+<text class="tx" x="230" y="34" text-anchor="middle">A3 A2 · B3 B2 · S3–S0</text>
+<line class="w" x1="230" y1="44" x2="230" y2="96"/>
+<text class="tx" x="530" y="34" text-anchor="middle">A1 A0 · B1 B0 · S3–S0</text>
+<line class="w" x1="530" y1="44" x2="530" y2="96"/>
+<rect class="blk" x="130" y="96" width="200" height="150" rx="6"/>
+<text class="txb" x="230" y="162" text-anchor="middle">High slice</text>
+<text class="txm" x="230" y="184" text-anchor="middle">ALU2_SLICE (I1)</text>
+<rect class="blk" x="430" y="96" width="200" height="150" rx="6"/>
+<text class="txb" x="530" y="162" text-anchor="middle">Low slice</text>
+<text class="txm" x="530" y="184" text-anchor="middle">ALU2_SLICE (I0)</text>
+<path class="c" d="M430 222 H330"/>
+<polygon class="pinh" points="336,216 330,222 336,228"/>
+<text class="txh" x="380" y="212" text-anchor="middle">net C2</text>
+<text class="txm" x="414" y="240" text-anchor="end">Y2</text>
+<text class="txm" x="346" y="240">CIN</text>
+<path class="w" d="M680 222 H630"/>
+<text class="tx" x="700" y="226">GND</text>
+<text class="txm" x="640" y="212">CIN</text>
+<line class="w" x1="170" y1="246" x2="170" y2="300"/><line class="w" x1="230" y1="246" x2="230" y2="300"/><line class="w" x1="290" y1="246" x2="290" y2="300"/>
+<line class="w" x1="500" y1="246" x2="500" y2="300"/><line class="w" x1="560" y1="246" x2="560" y2="300"/>
+<text class="txm" x="170" y="262" text-anchor="middle">Y2</text><text class="txm" x="230" y="262" text-anchor="middle">Y1</text><text class="txm" x="290" y="262" text-anchor="middle">Y0</text>
+<text class="txm" x="500" y="262" text-anchor="middle">Y1</text><text class="txm" x="560" y="262" text-anchor="middle">Y0</text>
+<rect class="blk2" x="148" y="300" width="44" height="30" rx="4"/><text class="txb" x="170" y="321" text-anchor="middle">Y4</text>
+<rect class="blk2" x="208" y="300" width="44" height="30" rx="4"/><text class="txb" x="230" y="321" text-anchor="middle">Y3</text>
+<rect class="blk2" x="268" y="300" width="44" height="30" rx="4"/><text class="txb" x="290" y="321" text-anchor="middle">Y2</text>
+<rect class="blk2" x="478" y="300" width="44" height="30" rx="4"/><text class="txb" x="500" y="321" text-anchor="middle">Y1</text>
+<rect class="blk2" x="538" y="300" width="44" height="30" rx="4"/><text class="txb" x="560" y="321" text-anchor="middle">Y0</text>
+<text class="txm" x="380" y="364" text-anchor="middle">Pins of ALU4_VER1: inputs A3–A0, B3–B0, S3–S0 · outputs Y4–Y0 · VDD, GND. Y3 of each slice is left open.</text>
+</svg></div>
+<p><b>Why it works:</b> during ADD the slice's Y2 is the carry-out, and during SUB it is the borrow-out. Feeding the lower slice's Y2 into the upper slice's carry-in is exactly what a ripple-carry adder does. During logic operations Y2 is always 0, so the upper slice is not disturbed.</p>
+</section>
+
+<!-- SIMULATOR -->
+<section class="step" id="try">
+<span class="tag">Expected values</span>
+<h2>Try it: what each output should be</h2>
+<p>Click the bits of A and B and pick an operation. It uses the same gate equations as your 2-bit units, so you can use it as the expected table when you check a waveform.</p>
+<div class="sim">
+  <div class="ctl">
+    <div class="bits" id="bitsA"><span class="lab">A</span></div>
+    <div class="bits" id="bitsB"><span class="lab">B</span></div>
+    <label for="op" style="font-weight:700">Operation (S3 S2 S1 S0)</label>
+    <select id="op"></select>
+  </div>
+  <div class="out">
+    <div class="slices">
+      <div class="sl" id="slHi"></div>
+      <div class="sl" id="slLo"></div>
+    </div>
+    <div class="result" id="res"></div>
+  </div>
+</div>
+</section>
+
+<!-- STEP 1 -->
+<section class="step" id="s1">
+<span class="tag">Step 1</span>
+<h2>Make copies first (do not edit finished cells)</h2>
+<p>Your 2-bit adder, subtractor and ALUs are used in the finished 2-bit paper. Editing them would add a new pin to every 2-bit ALU and could break them. Work only on copies.</p>
+<div class="tbl"><table>
+<tr><th>Copy this cell</th><th>Name the copy</th><th>What you will change</th></tr>
+<tr><td class="mono">2-bit adder</td><td class="mono">ADDER2_CIN</td><td>first carry-in becomes pin CIN</td></tr>
+<tr><td class="mono">2-bit subtractor</td><td class="mono">SUB2_BIN</td><td>first borrow-in becomes pin BIN</td></tr>
+<tr><td class="mono">ALU_VER1</td><td class="mono">ALU2_SLICE</td><td>uses the two new cells, gets pin CIN</td></tr>
+</table></div>
+<ol class="howto">
+<li>Open <b>Library Manager</b>, right-click the cell, choose <b>Copy</b>.</li>
+<li>To library <b>UROP</b>, new cell name as above. Tick <b>Copy hierarchical</b> off (copy only this cell).</li>
+<li>Click <b>OK</b>. The copy has its own schematic and symbol.</li>
+</ol>
+</section>
+
+<!-- STEP 2 -->
+<section class="step" id="s2">
+<span class="tag">Step 2</span>
+<h2>ADDER2_CIN: add a carry-in pin</h2>
+<div class="diagram"><svg viewBox="0 0 760 300" role="img" aria-labelledby="ad-t"><title id="ad-t">Two full adders; the first carry-in comes from the new CIN pin</title>
+<rect class="blk" x="300" y="40" width="160" height="90" rx="6"/><text class="txb" x="380" y="80" text-anchor="middle">FULL_ADDER</text><text class="txm" x="380" y="100" text-anchor="middle">FA0 (bit 0)</text>
+<rect class="blk" x="300" y="180" width="160" height="90" rx="6"/><text class="txb" x="380" y="220" text-anchor="middle">FULL_ADDER</text><text class="txm" x="380" y="240" text-anchor="middle">FA1 (bit 1)</text>
+<path class="w" d="M130 60 H300"/><text class="tx" x="110" y="64" text-anchor="end">A0</text><text class="txm" x="306" y="56">A</text>
+<path class="w" d="M130 85 H300"/><text class="tx" x="110" y="89" text-anchor="end">B0</text><text class="txm" x="306" y="81">B</text>
+<path class="c" d="M130 112 H300"/><text class="txh" x="110" y="116" text-anchor="end">CIN</text><text class="txm" x="306" y="108">Cin</text>
+<text class="txh" x="215" y="130" text-anchor="middle">new pin (was GND)</text>
+<path class="w" d="M130 200 H300"/><text class="tx" x="110" y="204" text-anchor="end">A1</text><text class="txm" x="306" y="196">A</text>
+<path class="w" d="M130 225 H300"/><text class="tx" x="110" y="229" text-anchor="end">B1</text><text class="txm" x="306" y="221">B</text>
+<path class="w" d="M460 112 H500 V160 H260 V252 H300"/><text class="txm" x="270" y="248">Cin</text><text class="txm" x="438" y="108" text-anchor="end">Cout</text><text class="tx" x="380" y="154" text-anchor="middle">c1</text>
+<path class="w" d="M460 60 H640"/><text class="txm" x="452" y="56" text-anchor="end">S</text><text class="tx" x="650" y="64">S0</text>
+<path class="w" d="M460 200 H640"/><text class="txm" x="452" y="196" text-anchor="end">S</text><text class="tx" x="650" y="204">S1</text>
+<path class="w" d="M460 252 H640"/><text class="txm" x="452" y="248" text-anchor="end">Cout</text><text class="tx" x="650" y="256">COUT</text>
+</svg></div>
+<div class="tbl"><table>
+<tr><th>Block</th><th class="mono">A</th><th class="mono">B</th><th class="mono">Cin</th><th class="mono">S</th><th class="mono">Cout</th><th>VDD / GND</th></tr>
+<tr class="hl"><td>FA0</td><td class="mono">A0</td><td class="mono">B0</td><td class="mono"><b>CIN</b> (was GND)</td><td class="mono">S0</td><td class="mono">c1</td><td class="mono">VDD / GND</td></tr>
+<tr><td>FA1</td><td class="mono">A1</td><td class="mono">B1</td><td class="mono">c1</td><td class="mono">S1</td><td class="mono">COUT</td><td class="mono">VDD / GND</td></tr>
+</table></div>
+<ol class="howto">
+<li>Open the ADDER2_CIN schematic. Click the wire from FA0's carry-in to GND and press <kbd>Delete</kbd>.</li>
+<li>Press <kbd>P</kbd>, name <code>CIN</code>, direction <b>input</b>, place it, then press <kbd>W</kbd> and wire it to FA0's carry-in.</li>
+<li><kbd>X</kbd> (Check and Save). Then <b>Create → Cellview → From Cellview</b> to regenerate the symbol (it now has a CIN pin).</li>
+</ol>
+<p class="txm" style="font-family:var(--sans);color:var(--muted)">Pin names A, B, Cin, S, Cout stand for the meaning of each pin. Use your FULL_ADDER's real pin names (press <kbd>Q</kbd> on the symbol).</p>
+</section>
+
+<!-- STEP 3 -->
+<section class="step" id="s3">
+<span class="tag">Step 3</span>
+<h2>SUB2_BIN: add a borrow-in pin</h2>
+<div class="diagram"><svg viewBox="0 0 760 300" role="img" aria-labelledby="sb-t"><title id="sb-t">Two full subtractors; the first borrow-in comes from the new BIN pin</title>
+<rect class="blk" x="300" y="40" width="160" height="90" rx="6"/><text class="txb" x="380" y="80" text-anchor="middle">FULL_SUBTRACTOR</text><text class="txm" x="380" y="100" text-anchor="middle">FS0 (bit 0)</text>
+<rect class="blk" x="300" y="180" width="160" height="90" rx="6"/><text class="txb" x="380" y="220" text-anchor="middle">FULL_SUBTRACTOR</text><text class="txm" x="380" y="240" text-anchor="middle">FS1 (bit 1)</text>
+<path class="w" d="M130 60 H300"/><text class="tx" x="110" y="64" text-anchor="end">A0</text><text class="txm" x="306" y="56">A</text>
+<path class="w" d="M130 85 H300"/><text class="tx" x="110" y="89" text-anchor="end">B0</text><text class="txm" x="306" y="81">B</text>
+<path class="c" d="M130 112 H300"/><text class="txh" x="110" y="116" text-anchor="end">BIN</text><text class="txm" x="306" y="108">Bin</text>
+<text class="txh" x="215" y="130" text-anchor="middle">new pin (was GND)</text>
+<path class="w" d="M130 200 H300"/><text class="tx" x="110" y="204" text-anchor="end">A1</text><text class="txm" x="306" y="196">A</text>
+<path class="w" d="M130 225 H300"/><text class="tx" x="110" y="229" text-anchor="end">B1</text><text class="txm" x="306" y="221">B</text>
+<path class="w" d="M460 112 H500 V160 H260 V252 H300"/><text class="txm" x="270" y="248">Bin</text><text class="txm" x="438" y="108" text-anchor="end">Bout</text><text class="tx" x="380" y="154" text-anchor="middle">b1</text>
+<path class="w" d="M460 60 H640"/><text class="txm" x="452" y="56" text-anchor="end">D</text><text class="tx" x="650" y="64">D0</text>
+<path class="w" d="M460 200 H640"/><text class="txm" x="452" y="196" text-anchor="end">D</text><text class="tx" x="650" y="204">D1</text>
+<path class="w" d="M460 252 H640"/><text class="txm" x="452" y="248" text-anchor="end">Bout</text><text class="tx" x="650" y="256">BOUT</text>
+</svg></div>
+<div class="tbl"><table>
+<tr><th>Block</th><th class="mono">A</th><th class="mono">B</th><th class="mono">Bin</th><th class="mono">D</th><th class="mono">Bout</th><th>VDD / GND</th></tr>
+<tr class="hl"><td>FS0</td><td class="mono">A0</td><td class="mono">B0</td><td class="mono"><b>BIN</b> (was GND)</td><td class="mono">D0</td><td class="mono">b1</td><td class="mono">VDD / GND</td></tr>
+<tr><td>FS1</td><td class="mono">A1</td><td class="mono">B1</td><td class="mono">b1</td><td class="mono">D1</td><td class="mono">BOUT</td><td class="mono">VDD / GND</td></tr>
+</table></div>
+<p>Same three actions as Step 2: delete the GND wire on FS0's borrow-in, add input pin <code>BIN</code>, wire it, Check and Save, regenerate the symbol. Your full subtractor computes A − B (the fixed version), so keep A on A and B on B.</p>
+</section>
+
+<!-- STEP 4 -->
+<section class="step" id="s4">
+<span class="tag">Step 4</span>
+<h2>ALU2_SLICE: swap in the new cells and add pin CIN</h2>
+<div class="diagram"><svg viewBox="0 0 760 290" role="img" aria-labelledby="sl-t"><title id="sl-t">Inside ALU2_SLICE, one CIN pin feeds the adder CIN and the subtractor BIN</title>
+<rect x="190" y="20" width="540" height="250" rx="14" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="7 5"/>
+<text class="txb" x="460" y="46" text-anchor="middle">ALU2_SLICE (copy of ALU_VER1)</text>
+<rect class="blk" x="330" y="66" width="220" height="56" rx="6"/><text class="txb" x="440" y="91" text-anchor="middle">ADDER2_CIN</text><text class="txm" x="440" y="110" text-anchor="middle">pin CIN</text>
+<rect class="blk" x="330" y="140" width="220" height="56" rx="6"/><text class="txb" x="440" y="165" text-anchor="middle">SUB2_BIN</text><text class="txm" x="440" y="184" text-anchor="middle">pin BIN</text>
+<rect class="blk" x="330" y="214" width="380" height="40" rx="6"/><text class="tx" x="520" y="239" text-anchor="middle">MUL, DIV, logic gates, 4 muxes, invert stage: unchanged</text>
+<circle class="pinh" cx="80" cy="131" r="7"/><text class="txh" x="80" y="116" text-anchor="middle">CIN</text><text class="txm" x="80" y="156" text-anchor="middle">new input pin</text>
+<path class="c" d="M87 131 H260 V94 H330"/><path class="c" d="M260 131 V168 H330"/>
+</svg></div>
+<ol class="howto">
+<li>Open the ALU2_SLICE schematic. Click the 2-bit adder symbol, press <kbd>Q</kbd>, change <b>Cell Name</b> to <code>ADDER2_CIN</code>, <b>OK</b>. All old wires stay connected; the new CIN pin appears unconnected.</li>
+<li>Do the same on the 2-bit subtractor: change its cell to <code>SUB2_BIN</code>.</li>
+<li>Press <kbd>P</kbd>, add input pin <code>CIN</code>. Wire it to the adder's <code>CIN</code> and to the subtractor's <code>BIN</code> (one net, two branches).</li>
+<li><kbd>X</kbd> (Check and Save), then <b>Create → Cellview → From Cellview</b> to regenerate the ALU2_SLICE symbol with its new CIN pin.</li>
+</ol>
+<div class="tbl"><table>
+<tr><th>Pin of ALU2_SLICE</th><th>Direction</th><th>Connects inside to</th></tr>
+<tr><td class="mono">A1 A0 B1 B0 S3–S0 VDD GND</td><td>same as ALU_VER1</td><td>unchanged</td></tr>
+<tr class="hl"><td class="mono">CIN</td><td>input (new)</td><td class="mono">ADDER2_CIN.CIN and SUB2_BIN.BIN</td></tr>
+<tr><td class="mono">Y3 Y2 Y1 Y0</td><td>output</td><td>unchanged (Y2 = carry in ADD, borrow in SUB)</td></tr>
+</table></div>
+</section>
+
+<!-- STEP 5 -->
+<section class="step" id="s5">
+<span class="tag">Step 5</span>
+<h2>ALU4_VER1: place two slices and wire them</h2>
+<p>New cell <code>ALU4_VER1</code>. Press <kbd>I</kbd>, place the <code>ALU2_SLICE</code> symbol twice (I0 = low, I1 = high). Create the pins, then connect exactly as below.</p>
+<div class="tbl"><table>
+<tr><th>Slice pin</th><th>I0 (low slice) net</th><th>I1 (high slice) net</th></tr>
+<tr><td class="mono">A1</td><td class="mono">A1</td><td class="mono">A3</td></tr>
+<tr><td class="mono">A0</td><td class="mono">A0</td><td class="mono">A2</td></tr>
+<tr><td class="mono">B1</td><td class="mono">B1</td><td class="mono">B3</td></tr>
+<tr><td class="mono">B0</td><td class="mono">B0</td><td class="mono">B2</td></tr>
+<tr><td class="mono">S3 S2 S1 S0</td><td class="mono">S3 S2 S1 S0</td><td class="mono">S3 S2 S1 S0 (shared)</td></tr>
+<tr class="hl"><td class="mono">CIN</td><td class="mono">GND</td><td class="mono">C2</td></tr>
+<tr><td class="mono">Y0</td><td class="mono">Y0</td><td class="mono">Y2</td></tr>
+<tr><td class="mono">Y1</td><td class="mono">Y1</td><td class="mono">Y3</td></tr>
+<tr class="hl"><td class="mono">Y2</td><td class="mono">C2 (wire label, not a pin)</td><td class="mono">Y4</td></tr>
+<tr><td class="mono">Y3</td><td>open (no connection)</td><td>open (no connection)</td></tr>
+<tr><td class="mono">VDD / GND</td><td class="mono">VDD / GND</td><td class="mono">VDD / GND</td></tr>
+</table></div>
+<p><b>Pins of ALU4_VER1:</b> inputs <code>A3 A2 A1 A0 B3 B2 B1 B0 S3 S2 S1 S0</code>, outputs <code>Y4 Y3 Y2 Y1 Y0</code>, plus <code>VDD</code>, <code>GND</code>. <code>C2</code> is a wire label (press <kbd>L</kbd>), never a pin.</p>
+<div class="note">Check may warn that each slice's Y3 is unconnected. That is expected. To silence it, place a <code>noConn</code> instance (library <b>basic</b>) on each open Y3.</div>
+</section>
+
+<!-- STEP 6 -->
+<section class="step" id="s6">
+<span class="tag">Step 6</span>
+<h2>Test it</h2>
+<p>Testbench <code>ALU4_VER1_TB</code>: A3–A0 and B3–B0 as vdc, S3–S0 as vdc for one operation, 10 fF on each of Y4–Y0, stop 20n. Check these cases (or any others with the tool above).</p>
+<div class="tbl"><table id="cases">
+<tr><th>Operation</th><th class="mono">A</th><th class="mono">B</th><th>Expected Y4 Y3 Y2 Y1 Y0</th><th>Why this case</th></tr>
+</table></div>
+</section>
+
+<!-- STEP 7 -->
+<section class="step" id="s7">
+<span class="tag">Step 7</span>
+<h2>Low-power versions A, B, C</h2>
+<p>Repeat Steps 4–5 for each version, starting from that version's 2-bit cell. Use the same ADDER2_CIN and SUB2_BIN.</p>
+<div class="tbl"><table>
+<tr><th>4-bit version</th><th>Slice made from</th><th>Slice name</th><th>Top cell</th></tr>
+<tr><td>Normal</td><td class="mono">ALU_VER1</td><td class="mono">ALU2_SLICE</td><td class="mono">ALU4_VER1</td></tr>
+<tr><td>B (arithmetic isolation)</td><td class="mono">ALU_VER2</td><td class="mono">ALU2_SLICE_B</td><td class="mono">ALU4_VER2</td></tr>
+<tr><td>A (all isolation)</td><td class="mono">ALU_VER3</td><td class="mono">ALU2_SLICE_A</td><td class="mono">ALU4_VER3</td></tr>
+<tr><td>C (isolation + PMOS)</td><td>your version C cell</td><td class="mono">ALU2_SLICE_C</td><td class="mono">ALU4_VER_C</td></tr>
+</table></div>
+<div class="note"><b>One extra isolation gate pair in A, B and C.</b> In these versions the adder and subtractor inputs pass through isolation AND gates, so CIN should too. Add two AND2 gates inside the slice:
+<div class="tbl"><table>
+<tr><th>Gate</th><th class="mono">VA</th><th class="mono">VB</th><th class="mono">VOUT</th></tr>
+<tr><td>G_CIN0</td><td class="mono">CIN</td><td class="mono">EN0</td><td class="mono">ADDER2_CIN.CIN</td></tr>
+<tr><td>G_CIN1</td><td class="mono">CIN</td><td class="mono">EN1</td><td class="mono">SUB2_BIN.BIN</td></tr>
+</table></div>
+Without them, the carry from the low slice keeps toggling the idle adder and subtractor in the high slice and wastes power.</div>
+</section>
+</main>
+
+<script>
+(function(){
+  const OPS=[
+    ["0000","ADD"],["0001","SUB"],["0010","MUL"],["0011","DIV"],
+    ["0100","AND"],["0101","OR"],["0110","XOR"],["0111","NOT A"],
+    ["1100","NAND"],["1101","NOR"],["1110","XNOR"],["1111","PASS A"]];
+  const st={A:7,B:3,op:0};
+  const bit=(v,i)=>(v>>i)&1, n=x=>x?0:1;
+  function fa(a,b,c){return [a^b^c,(a&b)|(c&(a^b))];}
+  function fs(a,b,c){return [a^b^c,(n(a)&c)|(b&n(a^c))];}
+  // one 2-bit slice using the same gate equations as the 2-bit units
+  function slice(a,b,cin,opIdx){
+    const a0=bit(a,0),a1=bit(a,1),b0=bit(b,0),b1=bit(b,1);
+    const code=OPS[opIdx][0], s3=+code[0], s2=+code[1], s1=+code[2], s0=+code[3];
+    const base=s2*4+s1*2+s0, inv=s3&s2; let y=[0,0,0,0];
+    if(base===0){const r0=fa(a0,b0,cin),r1=fa(a1,b1,r0[1]); y=[r0[0],r1[0],r1[1],0];}
+    else if(base===1){const r0=fs(a0,b0,cin),r1=fs(a1,b1,r0[1]); y=[r0[0],r1[0],r1[1],0];}
+    else if(base===2){const p0=a0&b0,x=a1&b0,z=a0&b1,c=x&z,p1=x^z,q=a1&b1; y=[p0,p1,q^c,q&c];}
+    else if(base===3){const q1=a1&n(b1), q0=(a0&n(b1))|(a1&n(b0))|(a1&a0), r1=(a1&n(a0))&(b1&b0), r0=(a0&n(b0))|((n(a1)&a0)&b1); y=[q0,q1,r0,r1];}
+    else if(base===4){y=[a0&b0,a1&b1,0,0];}
+    else if(base===5){y=[a0|b0,a1|b1,0,0];}
+    else if(base===6){y=[a0^b0,a1^b1,0,0];}
+    else {y=[n(a0),n(a1),0,0];}
+    y[0]^=inv; y[1]^=inv; return y;
+  }
+  function correct(A,B,opIdx){
+    const nm=OPS[opIdx][1];
+    switch(nm){
+      case "ADD": return {v:A+B,txt:A+" + "+B+" = "+(A+B)};
+      case "SUB": return {v:((A-B)&15)|(A<B?16:0),txt:A+" − "+B+" = "+(A-B)+(A<B?" (borrow = 1, Y3–Y0 = "+((A-B)&15)+")":"")};
+      case "MUL": return {v:null,txt:A+" × "+B+" = "+(A*B)+" (needs 8 bits)"};
+      case "DIV": return {v:null,txt:B? (A+" ÷ "+B+" = "+Math.floor(A/B)+" remainder "+(A%B)):"divide by zero"};
+      case "AND": return {v:A&B}; case "OR": return {v:A|B}; case "XOR": return {v:A^B};
+      case "NOT A": return {v:(~A)&15}; case "NAND": return {v:(~(A&B))&15}; case "NOR": return {v:(~(A|B))&15};
+      case "XNOR": return {v:(~(A^B))&15}; case "PASS A": return {v:A};
+    }
+  }
+  function run(A,B,opIdx){
+    const lo=slice(A&3,B&3,0,opIdx), hi=slice(A>>2,B>>2,lo[2],opIdx);
+    const Y=[lo[0],lo[1],hi[0],hi[1],hi[2]];
+    return {lo,hi,Y,val:Y.reduce((s,b,i)=>s+(b<<i),0)};
+  }
+  const bin=(v,w)=>v.toString(2).padStart(w,"0");
+  function bitsUI(id,key){
+    const box=document.getElementById(id);
+    for(let i=3;i>=0;i--){
+      const b=document.createElement("button");
+      b.type="button"; b.className="bit"; b.id=key+"bit"+i; b.setAttribute("aria-label",key+i);
+      b.addEventListener("click",()=>{st[key]^=(1<<i); render();});
+      box.appendChild(b);
+    }
+    const d=document.createElement("span"); d.className="dec"; d.id=key+"dec"; box.appendChild(d);
+  }
+  bitsUI("bitsA","A"); bitsUI("bitsB","B");
+  const sel=document.getElementById("op");
+  OPS.forEach((o,i)=>{const op=document.createElement("option"); op.value=i; op.textContent=o[0]+"  "+o[1]; sel.appendChild(op);});
+  sel.addEventListener("change",()=>{st.op=+sel.value; render();});
+  function render(){
+    ["A","B"].forEach(k=>{for(let i=0;i<4;i++){const b=document.getElementById(k+"bit"+i); const v=bit(st[k],i); b.textContent=v; b.setAttribute("aria-pressed",v?"true":"false"); b.title=k+i;} document.getElementById(k+"dec").textContent="= "+st[k]+" ("+bin(st[k],4)+")";});
+    sel.value=st.op;
+    const r=run(st.A,st.B,st.op), c=correct(st.A,st.B,st.op), nm=OPS[st.op][1];
+    const ys=(y)=>"Y3 Y2 Y1 Y0 = "+y[3]+" "+y[2]+" "+y[1]+" "+y[0];
+    document.getElementById("slLo").innerHTML="<b>Low slice</b><br>A1A0 = "+bin(st.A&3,2)+", B1B0 = "+bin(st.B&3,2)+", CIN = 0<br>"+ys(r.lo)+"<br>Y2 → C2 = <b>"+r.lo[2]+"</b>";
+    document.getElementById("slHi").innerHTML="<b>High slice</b><br>A3A2 = "+bin(st.A>>2,2)+", B3B2 = "+bin(st.B>>2,2)+", CIN = C2 = "+r.lo[2]+"<br>"+ys(r.hi);
+    let html="<div style='font-weight:700'>4-bit output</div><div class='ybits'>";
+    for(let i=4;i>=0;i--) html+="<span class='yb'><i class='"+(r.Y[i]?"one":"")+"'>"+r.Y[i]+"</i>Y"+i+"</span>";
+    html+="</div>";
+    if(c.v===null){
+      html+="<div>Slice result: "+bin(r.val,5)+" = "+r.val+"</div><div>Correct: "+c.txt+"</div><span class='verdict bad'>"+nm+" is not supported by the slice method</span>";
+    } else {
+      const ok=(r.val===c.v);
+      html+="<div>Y4–Y0 = "+bin(r.val,5)+" = "+r.val+(c.txt?"<br>Check: "+c.txt:"")+"</div><span class='verdict "+(ok?"ok":"bad")+"'>"+(ok?"Correct":"Mismatch")+"</span>";
+    }
+    document.getElementById("res").innerHTML=html;
+  }
+  render();
+  // test-case table
+  const cases=[
+    [0,7,3,"carry from low to high slice"],[0,15,1,"carry ripples through every bit"],[0,9,7,"carry chain plus final carry"],[0,15,15,"largest sum, 30"],
+    [1,9,7,"borrow from low to high slice"],[1,3,5,"negative result, final borrow = 1"],[1,12,4,"no borrow"],
+    [4,12,10,"AND"],[5,12,10,"OR"],[6,12,10,"XOR"],[7,5,0,"NOT A"],[8,12,10,"NAND"],[11,5,0,"PASS A"]];
+  const tb=document.getElementById("cases");
+  cases.forEach(([o,A,B,why])=>{const r=run(A,B,o); const tr=document.createElement("tr");
+    tr.innerHTML="<td>"+OPS[o][0]+" "+OPS[o][1]+"</td><td class='mono'>"+bin(A,4)+" ("+A+")</td><td class='mono'>"+bin(B,4)+" ("+B+")</td><td class='mono'>"+r.Y.slice().reverse().join(" ")+" ("+r.val+")</td><td>"+why+"</td>"; tb.appendChild(tr);});
+})();
+</script>

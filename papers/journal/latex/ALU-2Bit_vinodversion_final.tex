@@ -1,0 +1,412 @@
+% Sir's paper (ALU-2Bit_vinodversion.pdf) as LaTeX, text unchanged.
+% Sir's blue notes are marked with \bluehl{...}; his yellow text with \yellowhl{...}.
+% Upload the whole folder (this file, IEEEtran.cls, figures/) to Overleaf and compile with pdfLaTeX.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amsfonts}
+% Times math, like sir's PDF
+\usepackage{newtxmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage{xcolor}
+\usepackage{soul}
+\usepackage{balance}
+\usepackage{float}
+\usepackage{cuted}
+\usepackage{capt-of}
+\linespread{0.958}
+% no stretched gaps between lines when a table moves (Word does not stretch)
+\raggedbottom
+\makeatletter
+\g@addto@macro\normalsize{\setlength\abovedisplayskip{3pt plus 1pt}\setlength\belowdisplayskip{3pt plus 1pt}\setlength\abovedisplayshortskip{1pt plus 1pt}\setlength\belowdisplayshortskip{2pt plus 1pt}}
+\makeatother
+% page layout measured from sir's PDF: text 36-579 pt across, 54-726 pt down, 16 pt between columns
+\usepackage[letterpaper,left=36pt,right=33pt,top=50pt,bottom=62pt,columnsep=16pt]{geometry}
+
+% highlights used in sir's PDF
+\newcommand{\bluehl}[1]{{\sethlcolor{cyan}\hl{#1}}}
+\newcommand{\newtext}[1]{#1}
+\newcommand{\yellowhl}[1]{#1}
+% note printed under a table, wrapped to the table's width
+% table title written like sir's: "TABLE I. OPCODE ..." on one line
+\newcommand{\sirtable}[2]{\refstepcounter{table}\label{#1}{\footnotesize #2\par}\vspace{2pt}}
+\newcommand{\tablenote}[1]{\par\vspace{2pt}\parbox{\linewidth}{\scriptsize #1}}
+
+\begin{document}
+
+\title{Operand Isolation and Power Gating in a Multi-\\ Function 2-Bit ALU: Overhead-Saving Trade-offs at\\ the Transistor-Level Comparison in 45-nm CMOS\vspace{-10pt}}
+
+\author{\IEEEauthorblockN{\normalsize Driti Macherla}
+\IEEEauthorblockA{\textit{Department of Electronics and}\\
+\textit{Communication Engineering}\\
+\textit{SRM University AP}\\
+Amaravati, India\\
+driti\_macherla@srmap.edu.in}
+\and
+\IEEEauthorblockN{\normalsize Nikhil Adapala}
+\IEEEauthorblockA{\textit{Department of Electronics and}\\
+\textit{Communication Engineering}\\
+\textit{SRM University AP}\\
+Amaravati, India\\
+nikhil\_adapala@srmap.edu.in}
+\and
+\IEEEauthorblockN{\normalsize Vinod Sharma}
+\IEEEauthorblockA{\textit{Department of Electronics and}\\
+\textit{Communication Engineering}\\
+\textit{SRM University AP}\\
+Amaravati, India\\
+vinodsarma.a@srmap.edu.in}}
+
+\maketitle
+\vspace{-20pt}
+
+\setlength{\parindent}{0pt}
+\begin{abstract}
+In a conventional arithmetic logic unit (ALU), every functional unit evaluates the operands, although only one result is used. Operand isolation and power gating are well-established ways of suppressing the unwanted activity and leakage of idle functional units, but their net benefit in small data paths, where the added cells are comparable in size to the units they control, is seldom quantified. This paper presents a transistor-level comparison of three low-power variants of a twelve-operation 2-bit arithmetic logic unit (ALU) built from 2-input static CMOS gates: isolation of all eight functional units (version A), isolation of the four arithmetic units only (version B), and version B with a PMOS header switch on each arithmetic unit (version C). All designs are implemented in Cadence Virtuoso with the 45-nm generic process design kit (gpdk045) at 1 V and 27\,$^\circ$C. Relative to the unmodified ALU, the mean power over the twelve operations falls by 56.3\,\%, 48.4\,\% and 48.6\,\% in versions A, B and C, for 258, 174 and 186 added transistors, with savings of up to 84.1\,\% for logic operations. Isolating the one-gate-deep logic units still pays for itself: version A is 15.4\,\% below version B. Power gating with a minimum-size standard-threshold header leaves dynamic power unchanged (less than 1\,\%) and, for one input vector, lowers static power by 11.7\,\% relative to version B; this is only 0.14 nW against an average power of about 1.8 $\mu$W. Within the scope of the study (2-bit datapath, single corner, low-activity stimulus), operand isolation is the effective technique, and header-based gating is worthwhile only where leakage dominates and idle periods are long.
+\end{abstract}
+
+\begin{IEEEkeywords}
+arithmetic logic unit, low-power design, operand isolation, power gating, sleep transistor, dynamic power, CMOS, 45 nm
+\end{IEEEkeywords}
+\setlength{\parindent}{1em}
+
+\section{Introduction}
+Power consumption is a primary design constraint in battery-powered and energy-harvesting systems. In static CMOS logic, the dominant component is usually dynamic power,
+\begin{equation}
+P_{dyn} = \alpha C_L V_{DD}^{2} f,
+\label{eq:pdyn}
+\end{equation}
+where $\alpha$ is the switching activity, $C_L$ the switched capacitance, $V_{DD}$ the supply voltage and $f$ the operating frequency~\cite{chandrakasan1992}. Lowering $\alpha$ without changing the logic function is one of the most direct ways to save energy, while leakage, which flows whether or not a block switches, becomes more significant as technology scales~\cite{roy2003}.
+
+An ALU is a natural target for both. Its arithmetic and logic units share the same operands and evaluate concurrently, while an output multiplexer selects a single result. Every operand change therefore toggles nodes in all units, although only one result is used, and every idle unit continues to leak. Operand isolation holds the inputs of unselected units constant~\cite{correale1995,tiwari1998,munch2000}, and power gating disconnects idle blocks from the supply through sleep transistors~\cite{mutoh1995,powell2000}. Both techniques are well established, and neither is proposed here. What is less clear is how much they deliver in a small data path, where an isolation cell can be as large as the logic unit it protects, and a sleep transistor adds series resistance and a recharge cost to every unit it gates.
+
+This paper addresses two questions at the transistor level: (i) does isolating small, one-gate-deep logic units pay for itself, or should only the large arithmetic units be isolated? (ii) what does a PMOS header add on top of operand isolation, in dynamic and in static power? To answer them, a twelve-operation 2-bit ALU is built solely from 2-input static CMOS gates, with an invert bit in the opcode that reduces output selection to four 8-to-1 multiplexers and two XOR gates. Three low-power versions sharing identical selection logic are implemented, so that any difference between them is caused only by the added circuitry. All designs are verified at transistor level, including the virtual supplies of the power-gated units, and compared on average power, static power and hardware overhead. \newtext{Recent work on low-power ALUs mostly changes the logic style or the device, while recent operand-isolation and power-gating work applies these techniques automatically at the register-transfer or architecture level, or to large blocks (Section II). The gap addressed here is a transistor-level account of what each added isolation cell and header returns when the controlled units are as small as the cells themselves. The study gives two quantitative results that are not available from that literature: isolating even the one-gate-deep logic units lowers the mean power by a further 15.4\,\% for 84 additional transistors, and a minimum-size standard-threshold header on each arithmetic unit saves only 0.14 nW of static power, which repays the energy of a single input transition (8.9 fJ) only after about 64 $\mu$s of idleness. The break-even unit size for isolation requires the N-bit extension listed in Section VI and is left to that work.} The remainder of the paper is organised as follows. Section II reviews related work, Section III describes the architecture and the three versions, Section IV the methodology, Section V the results and their limitations, and Section VI concludes.
+
+\section{Background and Related Work}
+Total power in CMOS logic comprises dynamic switching power (1), short-circuit power and static leakage power~\cite{rabaey2003,weste2010}, and unequal path delays add glitches that consume power without contributing to the result~\cite{favalli1995}. Operand isolation keeps the inputs of a functional unit constant while its output is not needed~\cite{correale1995}; guarded evaluation derives such conditions from existing signals~\cite{tiwari1998}, and automated insertion at the register-transfer level reduces datapath power provided the isolation logic costs less than the activity it removes~\cite{munch2000}. Control-signal gating applies the same idea to datapath buses~\cite{kapadia1999}. This overhead condition is central here, because the logic units of a 2-bit ALU are only one gate deep. Clock gating~\cite{benini2001,keating2007} does not apply to a purely combinational ALU. Power gating, introduced as multi-threshold CMOS (MTCMOS), inserts a header or footer sleep transistor between a block and its supply and mainly reduces leakage~\cite{mutoh1995}, \cite{anis2003}; Gated-$V_{DD}$ applies it to memory arrays~\cite{powell2000}. The switch adds series resistance, and recharging the virtual supply limits how often a block can be switched~\cite{keating2007}. \newtext{Recent journal work on low-power and energy-efficient ALU and arithmetic-unit design mostly changes the logic style or the device: gate-diffusion-input (GDI) ALUs and adders~\cite{subbulakshmi2023,nirmalraj2023}, a FinFET adiabatic 16-bit ALU and a 20-FinFET full adder~\cite{vanlalchaka2023,battini2023}, a fast and energy-efficient carry look-ahead adder~\cite{balasubramanian2022}, and a hybrid STT-MTJ/CMOS magnetic ALU~\cite{barla2020}.}
+
+\newtext{This study differs from that work: it keeps the logic style fixed (2-input static CMOS) and changes only the added control circuitry, so that the savings can be attributed to isolation and gating alone. The savings reported by these works were obtained at different technology nodes, supply voltages, circuits and stimuli, and are therefore not directly comparable with the results of this study.}
+
+\begin{strip}
+\centering
+\includegraphics[width=389pt]{figures/fig1_architecture_v2.png}
+\captionof{figure}{ALU architecture and the three low-power versions. All designs share the eight functional units, the four 8-to-1 multiplexers and the invert stage. Version A adds the decoder and isolation cells ISO$_0$--ISO$_7$; version B adds the decoder and ISO$_0$--ISO$_3$ only; version C is version B plus four inverters and four PMOS header switches (SW) on the arithmetic units.}
+\label{fig:arch}
+\end{strip}
+
+\section{ALU Architecture}
+\subsection{Functional Units}
+All units use 2-bit operands $A = A_1A_0$ and $B = B_1B_0$ and are built from 2-input static CMOS gates (NOT, AND2, OR2 and XOR2). The adder is a ripple-carry pair of full adders with the first carry-in tied to ground, producing $C_{out}S_1S_0$. The subtractor uses two full subtractors with a rippled borrow; each computes $D = A \oplus B \oplus B_{in}$ and $B_{out} = A'B_{in} + B\,(A \oplus B_{in})'$, producing a borrow bit and a 2-bit difference $D_1D_0$. The multiplier computes
+\begin{equation}
+\medmuskip=2mu\thickmuskip=3mu P_0 = A_0B_0, P_1 = A_1B_0 \oplus A_0B_1, P_2 = A_1B_1 \oplus c, P_3 = A_1B_1c,
+\label{eq:mul}
+\end{equation}
+where $c = A_1B_0 \cdot A_0B_1$. The combinational divider produces the quotient $Q_1Q_0$ and remainder $R_1R_0$ from
+\begin{gather}
+Q_1 = A_1B_1',\quad Q_0 = A_0B_1' + A_1B_0' + A_1A_0, \notag\\
+R_1 = A_1A_0'B_1B_0,\quad R_0 = A_0B_0' + A_1'A_0B_1, \tag{3,4}
+\end{gather}
+\setcounter{equation}{4}%
+where division by zero is a don't-care condition. With 2-input gates only, the divider needs four NOT, ten AND2 and three OR2 gates. The bitwise logic operations use two 1-bit gates each, and NOT $A$ uses two inverters.
+
+\subsection{Opcode Encoding and Output Selection}
+A direct encoding of twelve operations would need 16-to-1 multiplexers, most of whose inputs would be unused. Instead, the opcode $S_3S_2S_1S_0$ is split into a base operation $S_2S_1S_0$ and an invert bit $S_3$. Four 8-to-1 multiplexers, one per output bit, select among the eight base results; results narrower than four bits are zero-extended by tying the unused multiplexer inputs to ground. NAND, NOR and XNOR are produced by a final invert stage:
+\begin{equation}
+INV = S_3S_2,\quad Y_1 = M_1 \oplus INV,\quad Y_0 = M_0 \oplus INV,
+\label{eq:inv}
+\end{equation}
+where $M_1$ and $M_0$ are the outputs of the two lower multiplexers. The factor $S_2$ restricts inversion to the logic operations, and $Y_3$, $Y_2$ are not inverted so that the upper bits of logic results remain zero. Inverting NOT $A$ gives a pass-through operation at no extra cost. Table~\ref{tab:opc} lists the twelve operations. Each 8-to-1 multiplexer is a tree of seven 2-to-1 multiplexers, each built as $Y = I_0S' + I_1S$.
+
+\begin{table}[H]
+\centering
+\sirtable{tab:opc}{TABLE~\thetable. OPCODE ENCODING AND OUTPUT MAPPING}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$S_3S_2S_1S_0$ & Operation & $Y_3$ & $Y_2$ & $Y_1$ & $Y_0$\\
+\midrule
+0000 & A + B & 0 & $C_{out}$ & $S_1$ & $S_0$\\
+0001 & A $-$ B & 0 & $B_{out}$ & $D_1$ & $D_0$\\
+0010 & A $\times$ B & $P_3$ & $P_2$ & $P_1$ & $P_0$\\
+0011 & A $\div$ B & $R_1$ & $R_0$ & $Q_1$ & $Q_0$\\
+0100 & AND & 0 & 0 & $A_1B_1$ & $A_0B_0$\\
+0101 & OR & 0 & 0 & $A_1{+}B_1$ & $A_0{+}B_0$\\
+0110 & XOR & 0 & 0 & $A_1{\oplus}B_1$ & $A_0{\oplus}B_0$\\
+0111 & NOT $A$ & 0 & 0 & $A_1'$ & $A_0'$\\
+1100 & NAND & 0 & 0 & $(A_1B_1)'$ & $(A_0B_0)'$\\
+1101 & NOR & 0 & 0 & $(A_1{+}B_1)'$ & $(A_0{+}B_0)'$\\
+1110 & XNOR & 0 & 0 & $(A_1{\oplus}B_1)'$ & $(A_0{\oplus}B_0)'$\\
+1111 & Pass A & 0 & 0 & $A_1$ & $A_0$\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\tablenote{Opcodes 1000--1011 repeat 0000--0011, because $INV = 0$ when $S_2 = 0$. A prime ($'$) denotes the complement.}
+\end{table}
+
+\subsection{Version A: Operand Isolation on All Units}
+In version A, the operands of unit $k$ pass through an isolation cell ISO$_k$ that computes the AND of each operand bit with an enable signal EN$_k$ (Fig.~\ref{fig:cells}(a)). When EN$_k$ = 0, the inputs of unit $k$ are held at logic 0 and its internal nodes stop switching. The enables come from a 3-to-8 decoder on the base opcode. With $L_0$--$L_3$ the four minterms of $S_1S_0$,
+\begin{equation}
+EN_k = L_kS_2' \,(0 \le k \le 3),\;
+EN_k = L_{k-4}S_2 \,(4 \le k \le 7),
+\label{eq:en}
+\end{equation}
+which uses three NOT and twelve AND2 gates. EN$_0$--EN$_3$ select the adder, subtractor, multiplier and divider, and EN$_4$--EN$_7$ the AND, OR, XOR and NOT units. Version A uses 30 AND2 isolation gates: four for each two-operand unit and two for NOT $A$.
+
+\subsection{Version B: Isolation of the Arithmetic Units Only}
+Each logic unit is a single gate per bit, so its isolation cell is about as large as the unit it protects. Version B therefore isolates only the four arithmetic units with 16 AND2 gates, and the logic gates receive the operands directly. The decoder outputs EN$_4$--EN$_7$ are left unconnected. \yellowhl{(They must not be tied together: in an early version of the design this made the decoder gates drive each other during logic operations and raised the power of the AND and OR operations by roughly an order of magnitude.) The four AND2 gates that generate \mbox{EN$_4$--EN$_7$} were nevertheless kept in the design of versions B and C and therefore still contribute to their transistor count and leakage; Table~\ref{tab:hw} gives the count with these gates removed.}
+
+\subsection{Version C: Isolation and PMOS Power Gating}
+Version C adds power gating to the four arithmetic units of version B (Fig.~\ref{fig:cells}(b)). For each arithmetic unit $k$, an inverter produces the complement of EN$_k$, which drives the gate of a PMOS header transistor. The source and body of the header connect to $V_{DD}$, and its drain forms a virtual supply VVDD$_k$ that feeds only the supply pin of unit $k$. When the unit is selected, the header is on and VVDD$_k$ follows $V_{DD}$; otherwise, the header is off and the unit is disconnected from the supply. The isolation cells remain in place, so a gated unit also receives constant inputs. All other blocks, including the decoder, the isolation cells, the inverters and the selection logic, stay on the main supply. The header is the standard-threshold PMOS of the process (gpdk045 pmos1v) at its default size, $W$ = 120 nm and $L$ = 45 nm; no high-threshold device is used, and the header size was not optimized (see Section V-G).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=209pt]{figures/fig2_cells_v2.png}
+\caption{Added cells: (a) isolation cell ISO$_k$, four AND2 gates sharing the enable EN$_k$; (b) sleep switch of version C, in which the inverted enable controls a PMOS header that supplies the virtual rail VVDD$_k$ of arithmetic unit $k$.}
+\label{fig:cells}
+\end{figure}
+
+\subsection{Hardware Overhead}
+Table~\ref{tab:hw} summarises the added hardware, counting six transistors per AND2 (NAND2 followed by an inverter) and two per NOT. The multiplexers and the invert stage are identical in all four designs, so every design produces the same outputs for every opcode. The isolation cell adds one AND2 delay to the operand path, while the decoder operates in parallel with the multiplexer select path\yellowhl{; the resulting delay is not quantified in this study.}
+
+\begin{table}[H]
+\centering
+\sirtable{tab:hw}{TABLE~\thetable. HARDWARE ADDED TO THE NORMAL ALU}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\centering\arraybackslash}p{2.6cm}ccc@{}}
+\toprule
+Added Block & Gates & A & B & C\\
+\midrule
+3-to-8 decoder & 3 NOT + 12 AND2 & 78 & 78 & 78\\
+Isolation cells & AND2 & 180 & 96 & 96\\
+Enable inverters & NOT & -- & -- & 8\\
+Header switches & PMOS & -- & -- & 4\\
+\midrule
+Total added transistors & & \textbf{258} & \textbf{174} & \textbf{186}\\
+\midrule
+Total if the unused EN$_4$--EN$_7$ gates are removed & count only, not simulated & -- & 150 & 162\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\tablenote{Counts follow from the gate lists; the last row is derived arithmetic (24 transistors removed from versions B and C) and has not been simulated.}
+\end{table}
+
+\section{Implementation and Methodology}
+\subsection{Design Flow}
+All gates are designed at the transistor level in Cadence Virtuoso 6.1.8 using the 45-nm generic process design kit (gpdk045) with the typical (tt) model corner, a 1-V supply and a temperature of 27 $^\circ$C. Every gate, functional unit and ALU is encapsulated as a symbol with explicit VDD and GND pins, and the designs are assembled hierarchically. Each functional unit, the 2-to-1 and 8-to-1 multiplexers and the 3-to-8 decoder are verified individually before integration. Simulations use Spectre transient analysis. Each output $Y_3$--$Y_0$ drives a 10-fF load capacitor, and all designs use the same testbench, load, supply, stimulus and simulator settings.
+
+\subsection{Functional Test}
+For functional verification, the operands are held by DC sources and the opcode bits are driven by pulse sources (0 to 1 V, 20-ps rise and fall) with the settings in Table~\ref{tab:stim}(a). The opcode changes every 5 ns, and one-bit changes at each step, so all twelve operations and the four repeated arithmetic codes are applied within 80 ns in the order ADD, SUB, DIV, MUL, XOR, NOT $A$, OR, AND, NAND, NOR, PASS $A$, XNOR, MUL, DIV, SUB and ADD. Two operand sets are used: Run 1 with $A$ = 3, $B$ = 2, and Run 2 with $A$ = 2, $B$ = 3. Run 2 exercises $Y_3$ through the divider remainder.
+
+\subsection{Power Test}
+For power measurement, the opcode is held by DC sources and the operands are driven by pulse sources with the settings in Table~\ref{tab:stim}(b). Exactly one operand bit changes every 5 ns, and all sixteen operand combinations are applied within 80 ns; each power simulation runs for 200 ns, i.e. 2.5 periods of the 80-ns pattern. Using a single-bit-change sequence prevents spurious output pulses that would otherwise appear when two inputs switch at nearly the same instant. It also gives the lowest input activity that visits all sixteen combinations, and it suppresses multi-input glitching; both effects are discussed in Section V-G. \newtext{Because each power simulation covers 2.5 periods of the 80-ns pattern, the operand combinations of the first half of the pattern are counted once more than those of the second half; the same window and stimulus are used for all four designs, so the designs are compared under identical conditions. Averaging over an integer number of periods and a stimulus with random multi-bit operand changes are left to future work.}
+
+\begin{table}[H]
+\centering
+\sirtable{tab:stim}{TABLE~\thetable. PULSE-SOURCE SETTINGS (0 TO 1 V, 20-PS EDGES)}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{(a) Functional test} & \multicolumn{4}{c}{(b) Power test}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+ & $S_0$ & $S_1$ & $S_2$ & $S_3$ & $B_1$ & $B_0$ & $A_0$ & $A_1$\\
+\midrule
+Period (ns) & 20 & 40 & 80 & 80 & 20 & 40 & 80 & 80\\
+Delay (ns) & 5 & 10 & 20 & 40 & 5 & 10 & 20 & 40\\
+Width (ns) & 10 & 20 & 40 & 40 & 10 & 20 & 40 & 40\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\subsection{Metrics}
+Average power is the mean of the total instantaneous power reported by Spectre over the 200-ns simulation, computed as average(getData(":pwr")). Static power is measured with every input held by a DC source ($A$ = 3, $B$ = 2 and opcode 0100, so that all four arithmetic units are idle) and averaged from 50 to 200 ns, after the outputs have settled. The energy per input transition is estimated as $E_t = P_{avg} \times T_v$, with $T_v$ = 5 ns the interval between input changes; it is therefore specific to the single-bit change stimulus. The reduction relative to the normal ALU is:
+\begin{equation}
+Reduction = (P_{normal} - P_{version}) / P_{normal} \times 100\,\%
+\label{eq:red}
+\end{equation}
+
+\section{Results and Discussion}
+\subsection{Functional Verification}
+Every functional unit was verified exhaustively before integration (Table~\ref{tab:verif}). The divider gives correct results for all twelve valid operand pairs; for the four divide-by-zero cases, its outputs follow (3) and (4). The expected output of each 5-ns window follows from Table~\ref{tab:opc}; the outputs were read at the centre of each window and compared with it. For Run 1, all four ALUs match in all sixteen windows. For Run 2, the normal ALU and versions B and C match in every window over a 200-ns simulation (40 windows), including $Y_3$ = 1 in all five divide windows. Fig.~\ref{fig:run2} shows the first 80 ns of Run 2 of version C, i.e., one complete cycle of the sixteen opcodes; the remaining cycles repeat it. In the power tests, the outputs were also checked against the selected operation; for example, version C with opcode 1111 gives $Y_1Y_0 = A_1A_0$ and $Y_3 = Y_2 = 0$ for all sixteen operand pairs. \newtext{Version A also matches in every window of Run 2, consistent with Table~\ref{tab:verif}.}
+
+\begin{table}[H]
+\centering
+\sirtable{tab:verif}{TABLE~\thetable.\ VERIFICATION SUMMARY}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{@{}ccc@{}}
+\toprule
+Circuit & Test & Result\\
+\midrule
+2-bit adder & 16 operand pairs & 16/16\\
+2-bit subtractor & 16 operand pairs & 16/16\\
+2-bit multiplier & 16 operand pairs & 16/16\\
+2-bit divider & 12 valid pairs & 12/12\\
+2-to-1 multiplexer & 8 input combinations & 8/8\\
+8-to-1 multiplexer & 8 select codes & 8/8\\
+3-to-8 decoder & 8 select codes & one-hot, 8/8\\
+\midrule
+Normal ALU & Run 1 / Run 2 & 16/16 / 16/16\\
+Version A & Run 1 / Run 2 & 16/16 / 16/16\\
+Version B & Run 1 / Run 2 & 16/16 / 16/16\\
+Version C & Run 1 / Run 2 & 16/16 / 16/16\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=238pt]{figures/fig3_verC_run2_redrawn.pdf}
+\caption[Spectre transient response of version C, Run 2]{Spectre transient response of version C, Run 2 ($A$ = 2, $B$ = 3), first 80 ns (one full opcode cycle). Traces from top: $Y_3$, $Y_2$, $Y_1$, $Y_0$, $S_3$, $S_2$, $S_1$, $S_0$. $Y_3$ is high only in the divide windows (10--15 and 65--70 ns).}
+\label{fig:run2}
+\end{figure}
+
+\subsection{Transitions Between Operations}
+Narrow pulses appear on the outputs at some opcode transitions in all designs, for example on $Y_2$ and $Y_0$ in Fig.~\ref{fig:run2}. They are hazards caused by unequal path delays through the multiplexer tree and the invert stage, and by the units settling at different speeds. In versions A, B and C, they are larger: the multiplexer selects change immediately, but the enable signals arrive later through the decoder and the isolation gates, so for a short time the output shows the result computed from gated-off (zero) inputs. In every case, the outputs settle to the correct value within each 5-ns window. They do not affect the power measurements, in which the opcode is held constant, but they show that the opcode-change path is where the isolated designs pay a timing and glitch penalty; removing the hazards would require consensus terms in the 2-to-1 multiplexers or delayed select signals, and this was not attempted.
+
+\subsection{Virtual Supply of the Power-Gated Units}
+Figure~\ref{fig:vvdd} shows the four virtual supplies of version C during the functional test; they depend only on the opcode, not on the operand values. Each VVDD$_k$ rises only in the windows in which its unit is selected: VVDD$_0$ during ADD, VVDD$_1$ during SUB, VVDD$_2$ during MUL and VVDD$_3$ during DIV. \newtext{In all four traces, the selected-state level is about 1.0 V, so the voltage drop across the conducting header is negligible at the resolution of Fig.~\ref{fig:vvdd}.} During the logic operations (20--60 ns), all four headers are off. When a header turns off, its virtual supply does not discharge to 0 V; it settles between approximately 0.3 and 0.7 V, depending on the unit, where the off-current of the header balances the leakage of the unit. \yellowhl{The header is therefore a leaky switch, and the leakage reduction it provides is partial.} Because the isolation cells hold the inputs of a gated unit at zero, the partially discharged rail does not cause the unit to switch, \yellowhl{and the unit outputs remain at logic 0}. When the unit is selected again, its virtual supply recovers within the 5-ns window, and the outputs in Fig.~\ref{fig:run2} are correct in every arithmetic window.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=202pt]{figures/fig4_verC_vvdd_redrawn.pdf}
+\caption[Virtual supplies of version C during the functional test]{Virtual supplies of version C during the functional test, first 80 ns (one full opcode cycle). Traces from top: VVDD$_2$ (multiplier), VVDD$_3$ (divider), VVDD$_1$ (subtractor) and VVDD$_0$ (adder). Each rail reaches about 1 V only while its unit is selected.}
+\label{fig:vvdd}
+\end{figure}
+
+\subsection{Average Power}
+Table~\ref{tab:pow} reports the average power of the four designs for each of the twelve operations under the power test of Table~\ref{tab:stim}(b). The reduction is computed using (\ref{eq:red}). All three versions reduce the power of every operation. Version A gives the largest saving, 56.3\,\% on average over the twelve operations, against 48.4\,\% for version B and 48.6\,\% for version C. For the arithmetic operations, version A saves 30.4--52.4\,\% and versions B and C save 20.3--36.0\,\%. The difference arises because, in versions B and C, the logic units receive the operands directly and keep switching while an arithmetic unit is selected; version A isolates them as well and removes this activity. For the logic operations, all four arithmetic units are idle in every version, and the savings rise to 50.5--74.2\,\% for versions B and C and to 52.5--84.1\,\% for version A. The largest reductions occur for NOT $A$ and PASS $A$, which use only the two inverters of the NOT unit.
+
+Each logic operation and its inverted form (AND/NAND, OR/NOR, XOR/XNOR and NOT $A$/PASS $A$) differ by less than 0.2\,\% in every design, because they use the same unit and differ only in the static $INV$ signal. Versions B and C differ by less than 1\,\% for every operation: the idle arithmetic units of version B already receive constant inputs and hardly switch, so disconnecting their supply in version C does not reduce dynamic power further, and its effect is on leakage. Relative to version B, the 84 additional transistors of version A lower the mean power by a further 15.4\,\%. \yellowhl{The design rationale for version B (Section III-D) is thus not supported by the data: under this stimulus, isolating the one-gate-deep logic units reduces power for every operation, because the isolation cell removes more switching activity than its own cost.}
+
+\begin{table}[H]
+\centering
+\sirtable{tab:pow}{TABLE~\thetable.\ AVERAGE POWER AND REDUCTION VS. NORMAL ALU}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{Average power ($\mu$W)} & \multicolumn{3}{c}{Reduction (\%)}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-8}
+Opcode / op. & Normal & A & B & C & A & B & C\\
+\midrule
+0000 ADD & 4.657 & 3.172 & 3.712 & 3.711 & 31.9 & 20.3 & 20.3\\
+0001 SUB & 4.522 & 3.147 & 3.565 & 3.542 & 30.4 & 21.2 & 21.7\\
+0010 MUL & 3.695 & 1.757 & 2.381 & 2.366 & 52.4 & 35.6 & 36.0\\
+0011 DIV & 3.389 & 1.923 & 2.281 & 2.263 & 43.3 & 32.7 & 33.2\\
+\midrule
+0100 AND & 3.209 & 0.879 & 1.126 & 1.126 & 72.6 & 64.9 & 64.9\\
+0101 OR & 3.129 & 0.998 & 1.101 & 1.101 & 68.1 & 64.8 & 64.8\\
+0110 XOR & 3.812 & 1.810 & 1.887 & 1.886 & 52.5 & 50.5 & 50.5\\
+0111 NOT A & 2.533 & 0.402 & 0.655 & 0.655 & 84.1 & 74.2 & 74.2\\
+\midrule
+1100 NAND & 3.208 & 0.877 & 1.125 & 1.125 & 72.7 & 64.9 & 64.9\\
+1101 NOR & 3.128 & 0.998 & 1.100 & 1.100 & 68.1 & 64.8 & 64.8\\
+1110 XNOR & 3.811 & 1.809 & 1.885 & 1.885 & 52.5 & 50.5 & 50.5\\
+1111 PASS A & 2.533 & 0.402 & 0.655 & 0.655 & 84.1 & 74.1 & 74.1\\
+\midrule
+Mean of 12 & \textbf{3.469} & \textbf{1.514} & \textbf{1.789} & \textbf{1.785} & \textbf{56.3} & \textbf{48.4} & \textbf{48.6}\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\tablenote{Opcodes 1000--1011 repeat ADD, SUB, MUL and DIV ($INV = 0$ when $S_2 = 0$). Reduction relative to the normal ALU, from (7); for the mean, from the mean power.}
+\end{table}
+
+\subsection{Static Power}
+Table~\ref{tab:stat} reports the static power with all inputs held constant (opcode AND, $A$ = 3, $B$ = 2), when all four arithmetic units are idle. In this state, the headers of version C disconnect the idle arithmetic units from the supply, whereas in the other designs these units remain powered. The normal ALU dissipates 1.069 nW. Operand isolation increases static power, because the decoder and the isolation cells leak continuously while they remove no leakage from the units they control: version A, with 258 added transistors, dissipates 1.278 nW (19.6\,\% more), and version B, with 174, dissipates 1.192 nW (11.5\,\% more). The increase therefore grows with the number of added transistors. Version C has the same isolation logic as version B, but its headers disconnect the four idle arithmetic units; its static power is 1.052 nW, which is 11.7\,\% lower than that of version B and 1.6\,\% lower than that of the normal ALU. Power gating thus recovers the entire leakage overhead of the isolation logic, but the net saving relative to the normal ALU is small because only the arithmetic units are gated; the decoder, the isolation cells, the logic units, the multiplexers and the invert stage remain connected to the supply.
+
+The absolute number matters. The leakage saved by the headers in version C relative to version B is 1.192 $-$ 1.052 = 0.14 nW, whereas the average power of version C is about 1.8 $\mu$W; static power is below 0.1\,\% of average power in every design (Table~\ref{tab:stat}). The static values come from one input vector at 27 $^\circ$C and the typical corner, so the ratio is indicative only. \newtext{Averaging over all operand pairs and opcodes, other temperatures and process corners, and a DC operating-point check were not carried out; at nanowatt levels the values may also depend on the simulator tolerance settings.}
+
+\begin{table}[H]
+\centering
+\sirtable{tab:stat}{TABLE~\thetable.\ STATIC POWER (OPCODE 0100, $A$ = 3, $B$ = 2)}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}cccc@{}}
+\toprule
+ & Normal & A & B & C\\
+\midrule
+Static power (nW) & 1.069 & 1.278 & 1.192 & 1.052\\
+Change vs. normal ALU (\%) & -- & $-$19.6 & $-$11.5 & 1.6\\
+Static power / mean power of Table~\ref{tab:pow} (\%) & 0.031 & 0.084 & 0.067 & 0.059\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\tablenote{A negative change is an increase. The last row is derived from Tables~\ref{tab:pow} and \ref{tab:stat}.}
+\end{table}
+
+\subsection{Practical Observations}
+Table~\ref{tab:sum} summarises the comparison. Relative to the normal ALU, versions A, B and C reduce the mean power of the arithmetic operations by 38.5\,\%, 26.6\,\% and 26.9\,\%, and that of the logic operations by 67.8\,\%, 62.4\,\% and 62.4\,\%. Expressed as energy per input transition, the normal ALU needs 17.3 fJ against 7.6, 8.9 and 8.9 fJ for versions A, B and C. Three observations follow. First, for minimum average power, version A is preferred: it gives the lowest power for every operation at the cost of 84 more transistors than version B. Second, version B obtains most of the saving with fewer added transistors and is the choice when area is the tighter constraint. Third, version C is justified only by leakage. As an indication of the required idle time, the leakage saved by the headers (0.14 nW) equals the energy of one input transition (8.9 fJ) only after about 64 $\mu$s of idleness (8.9 fJ / 0.14 nW), and this excludes the energy needed to discharge and recharge the virtual supply. Gating at the granularity of individual operations is therefore not attractive in this design, whereas gating the whole ALU, or gating at higher temperature where leakage is larger, would need to be examined. Operand isolation is most effective when the isolated units are large compared with the isolation cell and the opcode changes less often than the operands. Version C is worthwhile only where its lower leakage matters, for example when the ALU stays idle for long periods. Table~\ref{tab:stat} confirms this: version C is the only low-power design whose static power is below that of the normal ALU, and it is 11.7\,\% below that of version B, whose dynamic power it matches.
+
+\begin{table}[H]
+\centering
+\sirtable{tab:sum}{TABLE~\thetable.\ SUMMARY OF RESULTS RELATIVE TO THE NORMAL ALU}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{@{}c>{\centering\arraybackslash}p{1.1cm}>{\centering\arraybackslash}p{1.0cm}cccc>{\centering\arraybackslash}p{1.4cm}@{}}
+\toprule
+ & & & \multicolumn{4}{c}{Power reduction vs. normal ALU (\%)} & \\
+\cmidrule(lr){4-7}
+Design & Added transistors & Mean power ($\mu$W) & All 12 ops & Arith. & Logic & Static & Energy per input transition (fJ)\\
+\midrule
+Normal & 0 & 3.469 & -- & -- & -- & -- & 17.3\\
+A & 258 & 1.514 & 56.3 & 38.5 & 67.8 & $-$19.6 & 7.6\\
+B & 174 & 1.789 & 48.4 & 26.6 & 62.4 & $-$11.5 & 8.9\\
+C & 186 & 1.785 & 48.6 & 26.9 & 62.4 & 1.6 & 8.9\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\tablenote{Power reductions are computed from the mean power of the 12, 4 arithmetic and 8 logic operations in Table V; static from Table VI. A negative value is an increase. Energy per input transition = mean power $\times$ 5 ns, valid for the single-bit change stimulus only.}
+\end{table}
+
+\subsection{Limitations}
+The conclusions are bounded by the following. (i) The datapath is 2 bits wide, so the units are small relative to the isolation cells; the break-even size of a unit was not determined, and scaling to wider datapaths is the most important extension. (ii) A generic 45-nm PDK was used at a single corner, supply and temperature, without layout parasitics or process variation. (iii) The power stimulus changes one input bit every 5 ns; it is a low-activity pattern and removes multi-input glitching, which is a main source of the activity that isolation suppresses, so the measured savings may differ for realistic workloads. (iv) The opcode is constant during each power run, so the cost of enable switching and of waking a gated unit is not included in the power figures. (v) Delay, maximum clock frequency and area were not evaluated. (vi) The header uses the default minimum size and the standard threshold voltage; a sized, high-threshold header would change the leakage and wake-up results. (vii) Static power was measured for a single input vector. (viii) Versions B and C include four unused decoder gates (Table~\ref{tab:hw}).
+
+\section{Conclusion}
+A twelve-operation 2-bit ALU was designed from 2-input static CMOS gates in 45-nm technology, together with three low-power versions with identical selection logic: operand isolation on all units (258 added transistors), on the arithmetic units only (174), and isolation with PMOS power gating (186). All designs were verified at the transistor level, and the virtual supplies of the power-gated version follow the selected unit. Under an identical operand sequence, versions A, B and C reduce the mean power over the twelve operations by 56.3\,\%, 48.4\,\% and 48.6\,\% relative to the normal ALU, with the largest savings, up to 84.1\,\%, for logic operations. Isolating the logic units as well as the arithmetic units gives a further 15.4\,\%, so isolation pays for itself even for one-gate-deep units in this design. Power gating with a minimum-size, standard-threshold header changes dynamic power by less than 1\,\% and lowers single-vector static power by 11.7\,\% relative to version B, which is 0.14 nW in absolute terms; its benefit therefore lies in leakage reduction. Table~\ref{tab:sum} summarises the comparison: relative to the normal ALU, versions A, B and C reduce the mean power of the arithmetic operations by 38.5\,\%, 26.6\,\% and 26.9\,\%, and that of the logic operations by 67.8\,\%, 62.4\,\% and 62.4\,\%. With all inputs held constant, the isolation logic increases static power by 19.6\,\% in version A and 11.5\,\% in version B, whereas version C, whose headers disconnect the idle arithmetic units, has the lowest static power of all four designs: 11.7\,\% below version B and 1.6\,\% below the normal ALU. Version C therefore combines the dynamic-power saving of arithmetic-unit isolation with a leakage below that of the unmodified ALU. Future work includes parameterised 4-, 8- and 16-bit datapaths to find the break-even unit size, delay and energy-delay evaluation, wake-up time and energy of the headers with header sizing and high-threshold devices, workload-based stimulus with opcode changes, corner and temperature analysis, and post-layout power.
+
+\section*{Declarations}
+\newtext{\textit{Funding:} This research received no external funding.}
+
+\newtext{\textit{Conflict of interest:} The authors declare that they have no conflict of interest.}
+
+\newtext{\textit{Data availability:} The schematics, testbenches and simulation data that support the findings of this study are available from the authors on reasonable request.}
+
+\begin{thebibliography}{00}
+\bibitem{chandrakasan1992} A. P. Chandrakasan, S. Sheng, and R. W. Brodersen, ``Low-power CMOS digital design,'' \textit{IEEE J. Solid-State Circuits}, vol. 27, no. 4, pp. 473--484, Apr. 1992.
+\bibitem{roy2003} K. Roy, S. Mukhopadhyay, and H. Mahmoodi-Meimand, ``Leakage current mechanisms and leakage reduction techniques in deep-submicrometer CMOS circuits,'' \textit{Proc. IEEE}, vol. 91, no. 2, pp. 305--327, Feb. 2003.
+\bibitem{correale1995} A. Correale, ``Overview of the power minimization techniques employed in the IBM PowerPC 4xx embedded controllers,'' in \textit{Proc. Int. Symp. Low Power Design (ISLPD)}, 1995, pp. 75--80.
+\bibitem{tiwari1998} V. Tiwari, S. Malik, and P. Ashar, ``Guarded evaluation: Pushing power management to logic synthesis/design,'' \textit{IEEE Trans. Comput.-Aided Design Integr. Circuits Syst.}, vol. 17, no. 10, pp. 1051--1060, Oct. 1998.
+\bibitem{munch2000} M. M\"unch, B. Wurth, R. Mehra, J. Sproch, and N. Wehn, ``Automating RT-level operand isolation to minimize power consumption in datapaths,'' in \textit{Proc. Design, Automation and Test in Europe (DATE)}, 2000, pp. 624--631.
+\bibitem{mutoh1995} S. Mutoh, T. Douseki, Y. Matsuya, T. Aoki, S. Shigematsu, and J. Yamada, ``1-V power supply high-speed digital circuit technology with multithreshold-voltage CMOS,'' \textit{IEEE J. Solid-State Circuits}, vol. 30, no. 8, pp. 847--854, Aug. 1995.
+\bibitem{powell2000} M. Powell, S.-H. Yang, B. Falsafi, K. Roy, and T. N. Vijaykumar, ``Gated-Vdd: A circuit technique to reduce leakage in deep-submicron cache memories,'' in \textit{Proc. Int. Symp. Low Power Electronics and Design (ISLPED)}, 2000, pp. 90--95.
+\bibitem{rabaey2003} J. M. Rabaey, A. Chandrakasan, and B. Nikoli\'c, \textit{Digital Integrated Circuits: A Design Perspective}, 2nd ed. Upper Saddle River, NJ, USA: Prentice Hall, 2003.
+\bibitem{weste2010} N. H. E. Weste and D. M. Harris, \textit{CMOS VLSI Design: A Circuits and Systems Perspective}, 4th ed. Boston, MA, USA: Addison-Wesley, 2010.
+\bibitem{favalli1995} M. Favalli and L. Benini, ``Analysis of glitch power dissipation in CMOS ICs,'' in \textit{Proc. Int. Symp. Low Power Design (ISLPD)}, 1995, pp. 123--128.
+\bibitem{kapadia1999} H. Kapadia, L. Benini, and G. De Micheli, ``Reducing switching activity on datapath buses with control-signal gating,'' \textit{IEEE J. Solid-State Circuits}, vol. 34, no. 3, pp. 405--414, Mar. 1999.
+\bibitem{benini2001} L. Benini, G. De Micheli, and E. Macii, ``Designing low-power circuits: Practical recipes,'' \textit{IEEE Circuits Syst. Mag.}, vol. 1, no. 1, pp. 6--25, 2001.
+\bibitem{keating2007} M. Keating, D. Flynn, R. Aitken, A. Gibbons, and K. Shi, \textit{Low Power Methodology Manual: For System-on-Chip Design}. New York, NY, USA: Springer, 2007.
+\bibitem{anis2003} M. Anis, S. Areibi, and M. Elmasry, ``Design and optimization of multithreshold CMOS (MTCMOS) circuits,'' \textit{IEEE Trans. Comput.-Aided Design Integr. Circuits Syst.}, vol. 22, no. 10, pp. 1324--1342, Oct. 2003.
+\bibitem{subbulakshmi2023} \newtext{N. Subbulakshmi, R. Sravanthi, M. S. Stalin, T. Swapna, T. Rajesh, and Y. Greeshma, ``ALUSGDI: Low power arithmetic logic unit based sliced processor using GDI and MGDI,'' \textit{Measurement: Sensors}, vol. 28, Art. no. 100842, Aug. 2023, doi: 10.1016/j.measen.2023.100842.}
+\bibitem{nirmalraj2023} \newtext{T. Nirmalraj, S. K. Pandiyan, R. K. Karan, R. Sivaraman, and R. Amirtharajan, ``Design of low-power 10-transistor full adder using GDI technique for energy-efficient arithmetic applications,'' \textit{Circuits, Systems, and Signal Processing}, vol. 42, no. 6, pp. 3649--3667, Jun. 2023, doi: 10.1007/s00034-022-02287-x.}
+\bibitem{vanlalchaka2023} \newtext{R. H. Vanlalchaka, R. Maity, and N. P. Maity, ``A low power design using FinFET based adiabatic switching principle: Application to 16-bit arithmetic logic unit,'' \textit{Ain Shams Engineering Journal}, vol. 14, no. 4, Art. no. 101948, Apr. 2023, doi: 10.1016/j.asej.2022.101948.}
+\bibitem{battini2023} \newtext{J. Battini and S. Kosaraju, ``Design of efficient 22 nm, 20-FinFET full adder for low-power and high-speed arithmetic units,'' \textit{Silicon}, vol. 15, no. 2, pp. 993--1002, Jan. 2023, doi: 10.1007/s12633-022-02073-z.}
+\bibitem{balasubramanian2022} \newtext{P. Balasubramanian and N. E. Mastorakis, ``High-speed and energy-efficient carry look-ahead adder,'' \textit{J. Low Power Electron. Appl.}, vol. 12, no. 3, Art. no. 46, Aug. 2022, doi: 10.3390/jlpea12030046.}
+\bibitem{barla2020} \newtext{P. Barla, V. K. Joshi, and S. Bhat, ``A novel low power and reduced transistor count magnetic arithmetic logic unit using hybrid STT-MTJ/CMOS circuit,'' \textit{IEEE Access}, vol. 8, pp. 6876--6889, 2020, doi: 10.1109/ACCESS.2019.2963727.}
+\end{thebibliography}
+
+\end{document}

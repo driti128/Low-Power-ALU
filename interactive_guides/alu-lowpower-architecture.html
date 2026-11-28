@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Low-power ALU project, step by step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F8F4; --grid:#E2E7DF; --ink:#1E2A3A; --muted:#5A6676;
+  --wire:#7A8796; --hi:#E8590C; --gate:#FFFFFF; --panel:#FFFFFF; --line:#D5DBD2;
+  --accent:#0E6E6D; --row:#FFF1E6;
+  --sans:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4;
+    --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+    --accent:#4FC2C0; --row:#3A2414; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4;
+  --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+  --accent:#4FC2C0; --row:#3A2414; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0; font-family:var(--sans); color:var(--ink); background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px; line-height:1.55; font-size:17px;
+}
+main{max-width:1240px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 10px;letter-spacing:-0.01em}
+h2{font-size:22px;margin:40px 0 12px}
+p{max-width:72ch;margin:0 0 12px}
+code,.mono{font-family:var(--mono);font-size:0.92em}
+.lede{color:var(--muted)}
+.bench{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:22px;
+}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:14px}
+.sw{
+  font:600 16px var(--mono);display:inline-flex;align-items:center;gap:10px;
+  padding:8px 14px;border-radius:999px;border:2px solid var(--wire);background:transparent;color:var(--ink);cursor:pointer;
+}
+.sw b{display:inline-block;min-width:1ch;color:var(--wire)}
+.sw[aria-pressed="true"]{border-color:var(--hi)}
+.sw[aria-pressed="true"] b{color:var(--hi)}
+.sw:focus-visible,.tt tr:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.readout{font-size:16px;color:var(--muted)}
+.readout strong{color:var(--ink);font-family:var(--mono)}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--muted);margin-top:10px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+svg.sch{display:block;width:100%;max-width:980px;min-width:760px;height:auto;margin:0 auto}
+.w{stroke:var(--wire);stroke-width:2;fill:none;stroke-linecap:round}
+.w.hi{stroke:var(--hi);stroke-width:2.6}
+.dot{fill:var(--wire)} .dot.hi{fill:var(--hi)}
+.g{fill:var(--gate);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.gt{font:700 13px var(--sans);fill:var(--muted)}
+.inst{font:600 13px var(--mono);fill:var(--accent)}
+.lbl{font:600 13px var(--mono);fill:var(--ink)}
+.pin{font:700 18px var(--mono);fill:var(--ink)}
+.eq{font:400 13px var(--mono);fill:var(--muted)}
+.val{font:700 18px var(--mono);fill:var(--wire)} .val.hi{fill:var(--hi)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 6px;font-size:17px;font-family:var(--mono)}
+.card p{font-size:15px;margin:0 0 6px;color:var(--muted)}
+.card .eqn{font-family:var(--mono);font-size:16px;color:var(--ink);margin-bottom:8px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table.tt{border-collapse:collapse;width:100%;min-width:560px;font-family:var(--mono);font-size:15px}
+.tt th,.tt td{padding:7px 12px;text-align:center;border-bottom:1px solid var(--line)}
+.tt th{font-family:var(--sans);font-size:14px;color:var(--muted);font-weight:700}
+.tt tr.sel td{background:var(--row)}
+.tt tbody tr{cursor:pointer}
+.tt td.na{color:var(--muted);font-family:var(--sans);font-size:14px}
+.tt .sep{border-left:2px solid var(--line)}
+ol.steps{max-width:72ch;padding-left:22px}
+ol.steps li{margin-bottom:8px}
+.w.dim{opacity:.16}
+.g.blk.active{stroke:var(--accent);stroke-width:3.5}
+.gl{fill:none;stroke:var(--ink);stroke-width:2}
+.bus{stroke:var(--accent);stroke-width:3.5;fill:none}
+.bdot{fill:var(--accent)}
+.pl{font:600 11px var(--mono);fill:var(--ink)}
+.idx{font:600 11px var(--mono);fill:var(--muted)} .idx.on{fill:var(--accent)}
+.grp{fill:none;stroke:var(--wire);stroke-width:1;stroke-dasharray:5 4}
+.ops{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.op{font:600 14px var(--mono);padding:7px 12px;border-radius:8px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.op[aria-checked="true"]{border-color:var(--accent);color:var(--accent)}
+.op:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lab{font-size:14px;color:var(--muted);margin:0 0 4px}
+.readout{font-size:16px;color:var(--muted);margin-bottom:10px}
+.iso{fill:var(--accent);stroke:none}
+svg.sch.lp .bridge{display:none}
+svg.sch:not(.lp) .lpo{display:none}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:6px 0 14px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat .k{font-size:14px;color:var(--muted)} .stat .v{font:700 22px var(--mono)}
+.btn{font:600 14px var(--sans);padding:8px 14px;border-radius:8px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.callout{border-left:4px solid var(--accent);padding:8px 14px;background:var(--panel);max-width:72ch;margin:12px 0}
+.w.en{stroke-width:1.6}
+
+
+:root{--cN:#6b7280;--cA:#2563eb;--cB:#0e6e6d;--cC:#e8590c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cN:#9aa6b4;--cA:#60a5fa;--cB:#4fc2c0;--cC:#ff8a3d}}
+:root[data-theme="dark"]{--cN:#9aa6b4;--cA:#60a5fa;--cB:#4fc2c0;--cC:#ff8a3d}
+main{max-width:1120px}
+h2{scroll-margin-top:16px}
+.plan{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.plan a{display:block;height:100%;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.plan a:hover,.plan a:focus-visible{border-color:var(--accent);outline:none}
+.plan .n{font:700 22px var(--mono);color:var(--accent)}
+.plan .kind{display:inline-block;font:700 12px var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-left:8px;vertical-align:3px}
+.plan .t{font-weight:700;margin:4px 0 2px}
+.plan .d{font-size:15px;color:var(--muted);line-height:1.45}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+.tab{font:700 16px var(--sans);padding:10px 18px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tab[aria-selected="true"]{border-color:var(--accent);color:var(--accent)}
+.tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.now{border-left:4px solid var(--accent);background:var(--paper);padding:10px 14px;border-radius:6px;margin:8px 0 14px;font-size:16px}
+.now p{margin:0 0 6px;max-width:none}.now p:last-child{margin:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-top:16px}
+.two .card ul,.two .card ol{margin:6px 0 0;padding-left:20px;font-size:15px}
+.two .card li{margin-bottom:6px}
+.dname{font:700 15px var(--sans);fill:var(--ink)}
+.dstat{font:400 13px var(--sans);fill:var(--muted)}
+.dsmall{font:400 12px var(--sans);fill:var(--muted)}
+.dbig{font:700 16px var(--sans);fill:var(--ink)}
+.dacc{font:700 13px var(--sans);fill:var(--accent)}
+.g.unit.sel{stroke:var(--accent);stroke-width:3.5}
+.g.unit.waste{fill:var(--row);stroke:var(--hi);stroke-width:2.5}
+.g.unit.isolated{stroke-dasharray:6 3;opacity:.8}
+.g.unit.sleep{stroke-dasharray:2 4;opacity:.5}
+.w.selw{stroke:var(--accent);stroke-width:3.5}
+.w.wastew{stroke:var(--hi);stroke-width:2}
+.w.quiet{stroke-dasharray:3 5;opacity:.5}
+.w.en{stroke-width:1.6}
+.tag{fill:var(--accent);stroke:none}
+.tagt{font:700 11px var(--sans);fill:var(--paper)}
+.num{width:92px;font:400 15px var(--mono);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);text-align:right}
+.num:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.tt td.l{text-align:left;font-family:var(--sans);font-weight:700}
+.tt td.out{color:var(--muted)}
+.tt td.na{color:var(--muted);font-family:var(--sans)}
+.sym{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.note{font-size:15px;color:var(--muted);max-width:80ch}
+.chk{width:20px;height:20px;accent-color:var(--accent);cursor:pointer}
+.why{font-size:16px;max-width:80ch}
+</style>
+</head>
+<body>
+<main>
+<h1>Your low-power ALU project, step by step</h1>
+<p class="lede">You will build four versions of the same ALU. All four perform the same 12 operations and give exactly the same answers. The only difference between them is how much power they use. Then you run the same tests on all four and compare them. That comparison is what makes your project new.</p>
+
+<h2>The plan</h2>
+<ol class="plan">
+  <li><a href="#designs" data-go="N"><span class="n">1</span><span class="kind">Build</span><div class="t">Normal ALU</div><div class="d">Your baseline. Every unit always works.</div></a></li>
+  <li><a href="#designs" data-go="A"><span class="n">2</span><span class="kind">Build</span><div class="t">Version A</div><div class="d">Isolation on all 8 units.</div></a></li>
+  <li><a href="#designs" data-go="B"><span class="n">3</span><span class="kind">Build</span><div class="t">Version B</div><div class="d">Isolation on the 4 arithmetic units only.</div></a></li>
+  <li><a href="#designs" data-go="C"><span class="n">4</span><span class="kind">Build</span><div class="t">Version C</div><div class="d">Version B plus sleep switches (option 2).</div></a></li>
+  <li><a href="#test"><span class="n">5</span><span class="kind">Test</span><div class="t">Opcode-speed test</div><div class="d">Run all four at four opcode speeds (option 1).</div></a></li>
+  <li><a href="#scale"><span class="n">6</span><span class="kind">Calculate</span><div class="t">Scaling</div><div class="d">How the idea grows for bigger ALUs (option 3).</div></a></li>
+  <li><a href="#results"><span class="n">7</span><span class="kind">Report</span><div class="t">Results</div><div class="d">Fill in your numbers and compare.</div></a></li>
+</ol>
+
+<h2 id="ops">The 12 operations and the 4-bit opcode</h2>
+<p class="why">Every version uses the same 4-bit opcode S3 S2 S1 S0. The lower three bits, S2 S1 S0, choose which unit’s result goes to the output. The top bit S3 turns on the invert stage for the logic units, which is how AND becomes NAND, OR becomes NOR, XOR becomes XNOR and NOT A becomes PASS A. So eight units give you all twelve operations.</p>
+<div class="tablewrap"><table class="tt" style="min-width:720px"><thead><tr><th>Opcode S3 S2 S1 S0</th><th>Operation</th><th>Unit used (S2 S1 S0)</th><th>INV = S3·S2</th><th>Y3 Y2 Y1 Y0</th></tr></thead><tbody>
+<tr><td>0000</td><td>ADD</td><td>Adder (000)</td><td>0</td><td>0, Cout, S1, S0</td></tr>
+<tr><td>0001</td><td>SUB</td><td>Subtractor (001)</td><td>0</td><td>0, Borrow, D1, D0</td></tr>
+<tr><td>0010</td><td>MUL</td><td>Multiplier (010)</td><td>0</td><td>P3, P2, P1, P0</td></tr>
+<tr><td>0011</td><td>DIV</td><td>Divider (011)</td><td>0</td><td>R1, R0, Q1, Q0</td></tr>
+<tr><td>0100</td><td>AND</td><td>AND unit (100)</td><td>0</td><td>0, 0, A1·B1, A0·B0</td></tr>
+<tr><td>0101</td><td>OR</td><td>OR unit (101)</td><td>0</td><td>0, 0, A1+B1, A0+B0</td></tr>
+<tr><td>0110</td><td>XOR</td><td>XOR unit (110)</td><td>0</td><td>0, 0, A1⊕B1, A0⊕B0</td></tr>
+<tr><td>0111</td><td>NOT A</td><td>NOT unit (111)</td><td>0</td><td>0, 0, A1′, A0′</td></tr>
+<tr><td>1100</td><td>NAND</td><td>AND unit (100)</td><td>1</td><td>0, 0, (A1·B1)′, (A0·B0)′</td></tr>
+<tr><td>1101</td><td>NOR</td><td>OR unit (101)</td><td>1</td><td>0, 0, (A1+B1)′, (A0+B0)′</td></tr>
+<tr><td>1110</td><td>XNOR</td><td>XOR unit (110)</td><td>1</td><td>0, 0, (A1⊕B1)′, (A0⊕B0)′</td></tr>
+<tr><td>1111</td><td>PASS A</td><td>NOT unit (111)</td><td>1</td><td>0, 0, A1, A0</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:8px">Codes 1000 to 1011 repeat ADD to DIV, because INV stays 0 whenever S2 = 0. The decoder in versions A, B and C only looks at S2 S1 S0, so NAND turns on the same unit as AND.</p>
+
+<h2 id="designs">Steps 1 to 4: the four versions</h2>
+<p>Choose a version, then choose any of the 12 operations. The diagram shows what every unit is doing, and the boxes underneath tell you exactly what to add and how to build it.</p>
+<section class="bench" aria-label="Design explorer">
+  <div class="tabs" role="tablist" aria-label="Version" id="dsel"></div>
+  <p class="lab">Operation</p>
+  <div class="ops" role="radiogroup" aria-label="Operation" id="osel"></div>
+  <div class="now" id="now"></div>
+  <div class="panel">
+    <div class="stat"><div class="k">Units calculating for nothing</div><div class="v" id="s1">0</div></div>
+    <div class="stat"><div class="k">Units asleep</div><div class="v" id="s2">0</div></div>
+    <div class="stat"><div class="k">Extra transistors (vs normal ALU)</div><div class="v" id="s3">0</div></div>
+  </div>
+  <div class="scroll"><svg class="sch" id="arch" role="img" aria-label="Block diagram of the selected version" style="min-width:780px;max-width:1060px"></svg></div>
+  <div class="key">
+    <span><svg width="22" height="14"><rect x="1" y="1" width="20" height="12" rx="3" class="g unit sel"/></svg>Selected unit</span>
+    <span><svg width="22" height="14"><rect x="1" y="1" width="20" height="12" rx="3" class="g unit waste"/></svg>Calculating, result thrown away</span>
+    <span><svg width="22" height="14"><rect x="1" y="1" width="20" height="12" rx="3" class="g unit isolated"/></svg>Isolated: inputs held at 0</span>
+    <span><svg width="22" height="14"><rect x="1" y="1" width="20" height="12" rx="3" class="g unit sleep"/></svg>Asleep: power off</span>
+  </div>
+  <div class="two">
+    <div class="card"><h3 id="addT">What this version adds</h3><div id="adds"></div></div>
+    <div class="card"><h3>How to build it in Virtuoso</h3><div id="build"></div></div>
+  </div>
+</section>
+<p class="note" style="margin-top:10px">Transistor counts: AND2 = 6 transistors (NAND plus inverter), NOT = 2. Each sleep PMOS is counted as one transistor, but it is much wider than a normal one, so report its width separately.</p>
+
+<h2 id="test">Step 5: the opcode-speed test (option 1)</h2>
+<p class="why">Isolation is not free. Every time the opcode changes, one unit is switched off and another switched on, and that costs energy. This test finds out how often the opcode can change before isolation stops saving power. You keep the operands changing every 5 ns, exactly as in your Gray-code testbench, and switch the opcode between ADD and MUL at different speeds.</p>
+<div class="bench"><div class="scroll"><svg class="sch" id="tl" role="img" aria-label="Opcode switching at three speeds" style="min-width:720px;max-width:900px"></svg></div></div>
+<p style="margin-top:16px"><b>Testbench for every run</b> (the same for all four versions):</p>
+<div class="tablewrap"><table class="tt" style="min-width:640px"><thead><tr><th>Source</th><th>Type</th><th>Settings</th></tr></thead><tbody>
+<tr><td>A0</td><td>vpulse</td><td>0 to 1 V, period 80n, delay 20n, pulse width 40n</td></tr>
+<tr><td>A1</td><td>vpulse</td><td>0 to 1 V, period 80n, delay 40n, pulse width 40n</td></tr>
+<tr><td>B0</td><td>vpulse</td><td>0 to 1 V, period 20n, delay 5n, pulse width 10n</td></tr>
+<tr><td>B1</td><td>vpulse</td><td>0 to 1 V, period 40n, delay 10n, pulse width 20n</td></tr>
+<tr><td>S3, S2, S0</td><td>vdc</td><td>0 V</td></tr>
+<tr><td>S1</td><td>vdc or vpulse</td><td>Depends on the run (next table)</td></tr>
+<tr><td>VDD</td><td>vdc</td><td>1 V</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:8px">All vpulse sources use rise and fall times of 20p. Put a 10 fF capacitor from each output Y3 to Y0 to gnd. Transient stop time 160n, and the same accuracy setting for every run.</p>
+<div class="tablewrap" style="margin-top:12px"><table class="tt" style="min-width:600px"><thead><tr><th>Run</th><th>S1 source</th><th>Period</th><th>Pulse width</th><th>Delay</th></tr></thead><tbody>
+<tr><td class="l">Fixed (ADD only)</td><td>vdc 0 V</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><td class="l">Opcode every 80 ns</td><td>vpulse 0 to 1 V</td><td>160n</td><td>80n</td><td>2.5n</td></tr>
+<tr><td class="l">Opcode every 20 ns</td><td>vpulse 0 to 1 V</td><td>40n</td><td>20n</td><td>2.5n</td></tr>
+<tr><td class="l">Opcode every 5 ns</td><td>vpulse 0 to 1 V</td><td>10n</td><td>5n</td><td>2.5n</td></tr>
+</tbody></table></div>
+<p style="margin-top:16px"><b>What to read from each run</b></p>
+<ol class="steps">
+  <li>Average power: use the same calculator expression you used in your Week-03 report (average of the power signal over the whole run).</li>
+  <li>Static power: replace the vpulse sources with vdc sources, wait for everything to settle, and read the power.</li>
+  <li>Worst-case delay: measure from an input edge to the slowest Y output, as you did for the full adder.</li>
+  <li>Version C only: wake-up time, from an opcode change until the output is correct.</li>
+</ol>
+<p style="margin-top:16px"><b>Run checklist</b> (ticks are saved in this browser)</p>
+<div class="tablewrap"><table class="tt" id="runs" style="min-width:700px"><thead><tr><th>Version</th><th>Fixed</th><th>80 ns</th><th>20 ns</th><th>5 ns</th><th>Static</th><th>Delay</th><th>Wake-up</th></tr></thead><tbody></tbody></table></div>
+<p class="readout" id="prog" style="margin-top:8px"></p>
+
+<h2 id="scale">Step 6: scaling to bigger ALUs (option 3)</h2>
+<p class="why">This is a pen-and-paper calculation. An isolation cell needs one AND gate per operand bit, so a unit with n-bit operands needs 2n isolation gates. A ripple adder grows in proportion to n, but an array multiplier grows with n squared. So as the ALU gets wider, isolation stays equally expensive for adders but becomes cheap for multipliers.</p>
+<div class="tablewrap"><table class="tt" style="min-width:640px"><thead><tr><th>Width n</th><th>Adder gates (5n)</th><th>Multiplier gates (6n² − 8n)</th><th>Isolation gates (2n)</th><th>Isolation vs adder</th><th>Isolation vs multiplier</th></tr></thead><tbody>
+<tr><td>2 (yours)</td><td>10</td><td>8</td><td>4</td><td>40%</td><td>50%</td></tr>
+<tr><td>4</td><td>20</td><td>64</td><td>8</td><td>40%</td><td>12.5%</td></tr>
+<tr><td>8</td><td>40</td><td>320</td><td>16</td><td>40%</td><td>5.0%</td></tr>
+<tr><td>16</td><td>80</td><td>1408</td><td>32</td><td>40%</td><td>2.3%</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:8px">Counted in 2-input gates: a full adder is 5 gates, a half adder 2, and an n-by-n array multiplier is n² AND gates plus n(n−2) full adders plus n half adders. At n = 2 these give your 10-gate adder and 8-gate multiplier. This compares gate counts, not power, so in the paper present it as an estimate and point to your 2-bit measurements.</p>
+
+<h2 id="results">Step 7: your results</h2>
+<p>Type your measured values. The PDP, the chart, the percentage changes and the summary are calculated from what you enter. Everything stays empty until you fill it in.</p>
+<div class="tablewrap"><table class="tt" id="res" style="min-width:780px"><thead><tr><th>Version</th><th>Fixed (ADD)<br>µW</th><th>Every 80 ns<br>µW</th><th>Every 20 ns<br>µW</th><th>Every 5 ns<br>µW</th><th>Static<br>nW</th><th>Worst delay<br>ps</th><th>PDP<br>fJ</th></tr></thead><tbody></tbody></table></div>
+<p class="note" style="margin-top:8px">PDP = fixed-opcode average power × worst-case delay.</p>
+<div class="bench" style="margin-top:14px"><div class="scroll"><svg class="sch" id="chart" viewBox="0 0 700 340" role="img" aria-label="Average power against opcode speed" style="min-width:600px;max-width:760px"></svg></div></div>
+<p class="lab" style="margin-top:14px">Change compared with the normal ALU (negative means less power)</p>
+<div class="tablewrap"><table class="tt" id="chg" style="min-width:560px"><thead><tr><th>Version</th><th>Fixed</th><th>80 ns</th><th>20 ns</th><th>5 ns</th></tr></thead><tbody></tbody></table></div>
+<p class="readout" id="win" style="margin-top:10px"></p>
+<div class="callout"><p style="margin:0"><b>What to write in the paper:</b> “We evaluate decoder-driven operand isolation and power gating in a twelve-operation ALU at 45 nm, and identify the opcode rate at which each technique stops paying off.” Change the sentence to match what your numbers actually show.</p></div>
+</main>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const T=(x,y,t,c,a)=>`<text class="${c}" x="${x}" y="${y}" text-anchor="${a||'start'}">${t}</text>`;
+  const UN=['Adder (ADD)','Subtractor (SUB)','Multiplier (MUL)','Divider (DIV)','AND unit (AND, NAND)','OR unit (OR, NOR)','XOR unit (XOR, XNOR)','NOT unit (NOT A, PASS A)'];
+  const US=['adder','subtractor','multiplier','divider','AND unit','OR unit','XOR unit','NOT unit'];
+  const OPS=[[0,'ADD'],[1,'SUB'],[2,'MUL'],[3,'DIV'],[4,'AND'],[5,'OR'],[6,'XOR'],[7,'NOT A'],[12,'NAND'],[13,'NOR'],[14,'XNOR'],[15,'PASS A']];
+  const NAME=Object.fromEntries(OPS);
+  const BASEN=['ADD','SUB','MUL','DIV','AND','OR','XOR','NOT A'];
+  const DN={N:'Normal ALU',A:'Version A',B:'Version B',C:'Version C'};
+  const ADDED={N:0,A:258,B:174,C:186};
+  const b4=c=>c.toString(2).padStart(4,'0');
+  let design='N', code=2;
+
+  const ADDS={
+    N:`<ul><li>Nothing: this is your baseline.</li><li>Parts: adder, subtractor, multiplier and divider symbols; 2 AND, 2 OR, 2 XOR and 2 NOT gates; four 8:1 multiplexers; 1 AND gate for INV; 2 XOR gates for the invert stage.</li><li>Extra transistors: 0.</li></ul>`,
+    A:`<ul><li>One 3-to-8 decoder: 3 NOT + 12 AND2 (78 transistors).</li><li>Isolation gates: 4 AND2 in front of each two-input unit (7 × 4 = 28) and 2 AND2 for the NOT unit, 30 in total (180 transistors).</li><li>Extra transistors: 258.</li></ul>`,
+    B:`<ul><li>The same 3-to-8 decoder (78 transistors).</li><li>Isolation only on the four arithmetic units: 4 × 4 = 16 AND2 (96 transistors).</li><li>EN4 to EN7 are not used. Leave those decoder outputs unconnected.</li><li>Extra transistors: 174.</li></ul>`,
+    C:`<ul><li>Everything in version B.</li><li>4 PMOS sleep switches, one per arithmetic unit.</li><li>4 inverters that turn EN0 to EN3 into ENb0 to ENb3 (8 transistors).</li><li>Extra transistors: 186, plus the PMOS widths.</li></ul>`};
+  const BUILD={
+    N:`<ol><li>Place the four 2-bit unit symbols and the eight 1-bit logic gates. Connect A1, A0, B1, B0 to all of them.</li><li>Place four 8:1 multiplexers for Y3, Y2, Y1, Y0. Connect each unit output to the input number that matches its opcode (adder to input 0, subtractor to 1, and so on). Tie unused inputs to gnd.</li><li>Connect S2, S1, S0 to the select pins of all four multiplexers.</li><li>Add the invert stage: INV = S3·S2 (one AND gate), Y1 = M1 ⊕ INV and Y0 = M0 ⊕ INV (two XOR gates). Y3 and Y2 come straight from their multiplexers.</li><li>Add pins A1 A0 B1 B0 S3 S2 S1 S0, Y3 Y2 Y1 Y0, VDD and GND. Check and Save, then make the symbol.</li><li>Test all 12 opcodes. Once every result is correct, never edit this cell again.</li></ol>`,
+    A:`<ol><li>Copy the normal ALU to a new cell, for example ALU_ISO_A.</li><li>Build the decoder as its own cell. A 2-to-4 decoder on S1 S0 gives L0 to L3. Then EN0 to EN3 = L0 to L3 · S2′, and EN4 to EN7 = L0 to L3 · S2.</li><li>Build an ISO4 cell: four AND2 gates with inputs A1, A0, B1, B0, one shared EN pin, and four gated outputs.</li><li>Put an ISO4 in front of every unit except NOT, and connect its EN pin: EN0 to the adder, EN1 subtractor, EN2 multiplier, EN3 divider, EN4 AND, EN5 OR, EN6 XOR. For the NOT unit, gate only A1 and A0 with two AND2 gates on EN7.</li><li>Leave the multiplexers and invert stage exactly as they were.</li><li>Check that all 12 opcodes give the same results as the normal ALU.</li></ol>`,
+    B:`<ol><li>Copy the normal ALU (not version A) to a new cell, for example ALU_ISO_B.</li><li>Add the same decoder cell.</li><li>Put an ISO4 in front of the adder (EN0), subtractor (EN1), multiplier (EN2) and divider (EN3).</li><li>Leave the AND, OR, XOR and NOT gates connected straight to A and B.</li><li>Check that all 12 opcodes give the same results as the normal ALU.</li></ol>`,
+    C:`<ol><li>Copy version B to a new cell, for example ALU_PG_C.</li><li>For each arithmetic unit, create a new net VVDD0 to VVDD3, and move that unit’s VDD pin onto it.</li><li>Add a PMOS for each unit: source and body to VDD, drain to its VVDD net, gate to its ENb signal.</li><li>Add an inverter from each EN0 to EN3 to make ENb0 to ENb3.</li><li>Keep the isolation gates, so a unit’s inputs are 0 before it sleeps.</li><li>Start each PMOS at a width of about 1 µm, then also try 0.5 µm and 2 µm. Wider means less delay but more leakage and area.</li><li>Check all 12 opcodes. After each opcode change, allow time for the unit to wake up.</li></ol>`};
+
+  function rs(k){
+    const base=code&7, arith=k<4;
+    const isoOn=design==='A'||((design==='B'||design==='C')&&arith);
+    const sleepOn=design==='C'&&arith;
+    let cls,txt;
+    if(k===base){cls='sel';txt='selected: result goes to output';}
+    else if(isoOn&&sleepOn){cls='sleep';txt='asleep: power off, inputs at 0';}
+    else if(isoOn){cls='isolated';txt='inputs held at 0, not switching';}
+    else{cls='waste';txt='calculating, result thrown away';}
+    return {cls,txt,isoOn,sleepOn};
+  }
+
+  function drawArch(){
+    const base=code&7, s3=code>>3&1, s2=code>>2&1, inv=s3&s2;
+    const Y0=60,RH=50,ST=62,top=k=>Y0+k*ST,cy=k=>top(k)+RH/2;
+    const BUS=140,RAIL=165,ISX=185,ISW=70,UX=280,UW=240,MX=610;
+    const hasDec=design!=='N';
+    let s='';
+    s+=`<rect class="g" x="20" y="262" width="92" height="80" rx="8"/>`+T(66,294,'A1 A0','dbig','middle')+T(66,320,'B1 B0','dbig','middle');
+    s+=`<line class="w" x1="112" y1="302" x2="${BUS}" y2="302"/>`;
+    s+=`<line class="w" x1="${BUS}" y1="${cy(0)}" x2="${BUS}" y2="${cy(7)}"/>`;
+    if(hasDec){
+      s+=`<line class="w en" x1="${RAIL}" y1="602" x2="${RAIL}" y2="${top(0)+40}"/>`;
+      s+=`<line class="w en" x1="152" y1="602" x2="${RAIL}" y2="602"/>`;
+      s+=`<rect class="g" x="20" y="572" width="132" height="60" rx="8"/>`+T(86,597,'3-to-8 decoder','dname','middle')+T(86,617,'input: S2 S1 S0','dsmall','middle');
+      s+=T(RAIL+8,560,'EN0 to EN7','dacc');
+    } else {
+      s+=T(20,596,'No decoder and no isolation','dstat')+T(20,616,'in the normal ALU','dstat');
+    }
+    for(let k=0;k<8;k++){
+      const r=rs(k),t=top(k),c=cy(k);
+      const sty=r.cls==='sel'?'selw':r.cls==='waste'?'wastew':'quiet';
+      s+=`<circle class="dot" cx="${BUS}" cy="${c}" r="4"/>`;
+      if(r.isoOn){
+        s+=`<line class="w" x1="${BUS}" y1="${c}" x2="${ISX}" y2="${c}"/>`;
+        s+=`<line class="w ${sty}" x1="${ISX+ISW}" y1="${c}" x2="${UX}" y2="${c}"/>`;
+        s+=`<line class="w en${k===base?' selw':''}" x1="${RAIL}" y1="${t+40}" x2="${ISX}" y2="${t+40}"/>`;
+        s+=`<circle class="dot" cx="${RAIL}" cy="${t+40}" r="3.5"/>`;
+        s+=`<rect class="g" x="${ISX}" y="${t+3}" width="${ISW}" height="44" rx="6"/>`+T(ISX+ISW/2,t+21,'ISO','dname','middle')+T(ISX+ISW/2,t+39,'EN'+k+' = '+(k===base?1:0),k===base?'dacc':'dsmall','middle');
+      } else {
+        s+=`<line class="w ${sty}" x1="${BUS}" y1="${c}" x2="${UX}" y2="${c}"/>`;
+      }
+      s+=`<rect class="g unit ${r.cls}" x="${UX}" y="${t}" width="${UW}" height="${RH}" rx="8"/>`;
+      s+=T(UX+12,t+21,UN[k],'dname')+T(UX+12,t+40,r.txt,'dstat');
+      if(r.sleepOn){
+        s+=`<rect class="tag" x="${UX+UW-80}" y="${t+7}" width="72" height="20" rx="4"/>`+T(UX+UW-44,t+21,'PMOS '+(k===base?'on':'off'),'tagt','middle');
+      }
+      s+=`<line class="w ${sty}" x1="${UX+UW}" y1="${c}" x2="${MX}" y2="${c}"/>`;
+      s+=T(MX+8,c+5,k,'idx'+(k===base?' on':''));
+    }
+    s+=`<rect class="g" x="${MX}" y="${Y0}" width="60" height="${top(7)+RH-Y0}" rx="8" fill-opacity="0"/>`;
+    s+=T(MX+30,44,'Four 8:1 MUX','dname','middle');
+    s+=T(MX+30,572,'select = S2 S1 S0','dstat','middle')+T(MX+30,592,'= '+b4(code).slice(1).split('').join(' '),'dname','middle');
+    s+=`<line class="w selw" x1="${MX+60}" y1="302" x2="710" y2="302"/>`;
+    s+=`<rect class="g" x="710" y="262" width="170" height="80" rx="8"/>`+T(795,292,'XOR invert stage','dname','middle')+T(795,312,inv?'flipping Y1, Y0':'passing through','dstat','middle')+T(795,330,inv?'(INV = 1)':'(INV = 0)',inv?'dacc':'dsmall','middle');
+    s+=`<rect class="g" x="710" y="392" width="170" height="74" rx="8"/>`+T(795,414,'AND gate','dname','middle')+T(795,434,'INV = S3·S2','dstat','middle')+T(795,454,'= '+s3+' · '+s2+' = '+inv,inv?'dacc':'dstat','middle');
+    s+=`<line class="w${inv?' selw':''}" x1="795" y1="392" x2="795" y2="342"/>`;
+    s+=`<line class="w selw" x1="880" y1="302" x2="960" y2="302"/><circle class="dot" cx="960" cy="302" r="5"/>`;
+    s+=T(955,286,'Y3 to Y0','dname','end');
+    s+=T(795,502,'Opcode S3 S2 S1 S0','dstat','middle')+T(795,526,b4(code).split('').join(' ')+'  ('+NAME[code]+')','dbig','middle');
+    const svg=$('arch');svg.setAttribute('viewBox','0 0 990 650');svg.innerHTML=s;
+  }
+
+  function render(){
+    drawArch();
+    const base=code&7, inv=(code>>3)&(code>>2)&1, n=NAME[code];
+    const st=[...Array(8).keys()].map(rs);
+    const waste=st.filter(r=>r.cls==='waste').length, asleep=st.filter(r=>r.cls==='sleep').length;
+    $('s1').textContent=waste;$('s2').textContent=asleep;$('s3').textContent=ADDED[design];
+    let p1=`<b>${n}</b> = opcode <b>${b4(code)}</b>. S2 S1 S0 = ${b4(code).slice(1)} selects the <b>${US[base]}</b>. `;
+    p1+=inv?`S3 = 1 and S2 = 1, so INV = 1 and the XOR stage flips Y1 and Y0, turning ${BASEN[base]} into ${n}.`:`INV = 0, so the XOR stage passes the result through unchanged.`;
+    let p2='';
+    if(design==='N')p2='In the normal ALU, the other 7 units also calculate on every input change, and the multiplexer throws their results away. That wasted switching is the extra power you are trying to remove.';
+    else if(design==='A')p2=`The decoder sets EN${base} = 1 and every other EN to 0, so only the ${US[base]} sees A and B change. The other 7 units are not switching.`;
+    else{
+      p2=base<4?`The decoder sets EN${base} = 1, so the other 3 arithmetic units are isolated. The logic units have no isolation, so all 4 keep calculating with their results thrown away.`:`All four arithmetic units are isolated, because EN0 to EN3 are 0. The logic units have no isolation, so the 3 unselected ones keep calculating with their results thrown away.`;
+      if(design==='C')p2+=' The isolated arithmetic units are also switched off by their PMOS, so they stop leaking too. When the opcode moves to one of them, it needs a short wake-up time before its output is correct.';
+    }
+    $('now').innerHTML=`<p>${p1}</p><p>${p2}</p>`;
+    $('addT').textContent='What '+(design==='N'?'the normal ALU contains':DN[design]+' adds');
+    $('adds').innerHTML=ADDS[design];$('build').innerHTML=BUILD[design];
+    document.querySelectorAll('#dsel .tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===design?'true':'false'));
+    document.querySelectorAll('#osel .op').forEach(x=>x.setAttribute('aria-checked',+x.dataset.v===code?'true':'false'));
+  }
+  Object.keys(DN).forEach(k=>{const b=document.createElement('button');b.className='tab';b.setAttribute('role','tab');b.dataset.v=k;b.textContent=DN[k];b.onclick=()=>{design=k;render();};$('dsel').appendChild(b);});
+  OPS.forEach(([c,n])=>{const b=document.createElement('button');b.className='op';b.setAttribute('role','radio');b.dataset.v=c;b.textContent=b4(c)+' '+n;b.onclick=()=>{code=c;render();};$('osel').appendChild(b);});
+  document.querySelectorAll('.plan a[data-go]').forEach(a=>a.addEventListener('click',()=>{design=a.dataset.go;render();}));
+  render();
+
+  (function(){
+    const X0=200,X1=800,TT=160,px=(X1-X0)/TT,x=t=>X0+t*px;
+    let s='';
+    for(let t=0;t<=TT;t+=5)s+=`<line class="w" style="stroke-width:1;opacity:${t%20===0?.5:.22}" x1="${x(t)}" y1="40" x2="${x(t)}" y2="262"/>`;
+    s+=T(X0-12,62,'Operands A, B','dname','end')+T(X0-12,80,'one input changes','dstat','end')+T(X0-12,96,'at each grey line','dstat','end');
+    [['Opcode every 5 ns',5,140],['Opcode every 20 ns',20,198],['Opcode every 80 ns',80,256]].forEach(([lab,W,y0])=>{
+      s+=T(X0-12,y0-8,lab,'dname','end');
+      let d=`M${x(0)} ${y0} H${x(2.5)}`,t=2.5,high=false;
+      while(t<TT){const nt=Math.min(t+W,TT);high=!high;d+=` V${high?y0-28:y0} H${x(nt)}`;t=nt;}
+      s+=`<path class="w hi" style="stroke-width:2.6" d="${d}"/>`;
+    });
+    s+=T(X1+10,124,'high = MUL','dstat')+T(X1+10,142,'low = ADD','dstat');
+    for(let t=0;t<=TT;t+=20)s+=T(x(t),284,t,'idx','middle');
+    s+=T((X0+X1)/2,306,'time (ns)','dstat','middle');
+    const el=$('tl');el.setAttribute('viewBox','0 0 920 320');el.innerHTML=s;
+  })();
+
+  const KEY='alu-runs-v1';let done={};
+  try{done=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){done={};}
+  const RC=['Fixed','80 ns','20 ns','5 ns','Static','Delay','Wake-up'];
+  const rb=document.querySelector('#runs tbody');
+  ['N','A','B','C'].forEach(d=>{
+    const tr=document.createElement('tr');
+    let h=`<td class="l">${DN[d]}</td>`;
+    RC.forEach((c,i)=>{
+      if(i===6&&d!=='C'){h+=`<td class="na">not needed</td>`;return;}
+      const id=d+i;h+=`<td><input type="checkbox" class="chk" data-k="${id}" aria-label="${DN[d]}, ${c} done"${done[id]?' checked':''}></td>`;});
+    tr.innerHTML=h;rb.appendChild(tr);
+  });
+  function prog(){const all=document.querySelectorAll('#runs .chk'),n=[...all].filter(c=>c.checked).length;$('prog').textContent=n+' of '+all.length+' runs done.';}
+  document.querySelectorAll('#runs .chk').forEach(c=>c.addEventListener('change',()=>{done[c.dataset.k]=c.checked;try{localStorage.setItem(KEY,JSON.stringify(done));}catch(e){}prog();}));
+  prog();
+
+  const DS=['N','A','B','C'],CATS=['Fixed','80 ns','20 ns','5 ns'];
+  const tb=document.querySelector('#res tbody');
+  DS.forEach(d=>{
+    const tr=document.createElement('tr');
+    let h=`<td class="l"><span class="sym" style="background:var(--c${d})"></span>${DN[d]}</td>`;
+    for(let c=0;c<4;c++)h+=`<td><input class="num" type="number" step="any" min="0" data-d="${d}" data-c="${c}" aria-label="${DN[d]}, ${CATS[c]}, average power in microwatts"></td>`;
+    h+=`<td><input class="num" type="number" step="any" min="0" data-d="${d}" data-c="s" aria-label="${DN[d]}, static power in nanowatts"></td>`;
+    h+=`<td><input class="num" type="number" step="any" min="0" data-d="${d}" data-c="t" aria-label="${DN[d]}, worst-case delay in picoseconds"></td>`;
+    h+=`<td class="out" id="pdp${d}">–</td>`;tr.innerHTML=h;tb.appendChild(tr);
+  });
+  const cb=document.querySelector('#chg tbody');
+  ['A','B','C'].forEach(d=>{const tr=document.createElement('tr');tr.innerHTML=`<td class="l"><span class="sym" style="background:var(--c${d})"></span>${DN[d]}</td>`+[0,1,2,3].map(c=>`<td class="out" id="ch${d}${c}">–</td>`).join('');cb.appendChild(tr);});
+  const val=(d,c)=>{const e=document.querySelector(`input[data-d="${d}"][data-c="${c}"]`);const v=e.value.trim();return v===''||isNaN(+v)?null:+v;};
+  const mk=(d,x,y)=>{const col=`var(--c${d})`;
+    if(d==='N')return `<circle cx="${x}" cy="${y}" r="5" fill="${col}"/>`;
+    if(d==='A')return `<rect x="${x-5}" y="${y-5}" width="10" height="10" fill="${col}"/>`;
+    if(d==='B')return `<path d="M${x} ${y-6} L${x+6} ${y+5} L${x-6} ${y+5} Z" fill="${col}"/>`;
+    return `<path d="M${x} ${y-7} L${x+7} ${y} L${x} ${y+7} L${x-7} ${y} Z" fill="${col}"/>`;};
+  function renderRes(){
+    const P={};let max=0;
+    DS.forEach(d=>{P[d]=[0,1,2,3].map(c=>val(d,c));P[d].forEach(v=>{if(v!==null&&v>max)max=v;});
+      const p=P[d][0],t=val(d,'t');$('pdp'+d).textContent=(p!==null&&t!==null)?(p*t*1e-3).toPrecision(3):'–';});
+    const W=700,H=340,L=70,R=30,TP=40,B=60,xs=i=>L+i*(W-L-R)/3;
+    let s='';
+    if(max===0)s+=T(W/2,H/2,'Enter your measured power values above to draw the chart','dstat','middle');
+    else{
+      const tp=max*1.15,ys=v=>H-B-(v/tp)*(H-B-TP);
+      for(let i=0;i<=4;i++){const v=tp*i/4,y=ys(v);s+=`<line class="w" style="stroke-width:1;opacity:.3" x1="${L}" y1="${y}" x2="${W-R}" y2="${y}"/>`+T(L-8,y+4,String(+v.toPrecision(2)),'idx','end');}
+      CATS.forEach((c,i)=>{s+=T(xs(i),H-B+22,c,'dname','middle');});
+      s+=T((L+W-R)/2,H-10,'How often the opcode changes (slower to faster)','dstat','middle');
+      s+=`<text class="dstat" transform="translate(18 ${(TP+H-B)/2}) rotate(-90)" text-anchor="middle">Average power (µW)</text>`;
+      DS.forEach(d=>{let path='',prev=false;P[d].forEach((v,i)=>{if(v===null){prev=false;return;}path+=(prev?' L':' M')+xs(i)+' '+ys(v);prev=true;});
+        if(path)s+=`<path d="${path}" fill="none" stroke="var(--c${d})" stroke-width="2.2"/>`;P[d].forEach((v,i)=>{if(v!==null)s+=mk(d,xs(i),ys(v));});});
+      DS.forEach((d,i)=>{const x=L+i*140;s+=mk(d,x+6,18)+T(x+18,23,DN[d],'dstat');});
+    }
+    $('chart').innerHTML=s;
+    ['A','B','C'].forEach(d=>[0,1,2,3].forEach(c=>{const n=P.N[c],v=P[d][c],e=$('ch'+d+c);
+      if(n===null||v===null||n===0){e.textContent='–';return;}const p=100*(v-n)/n;e.textContent=(p<0?'−':'+')+Math.abs(p).toFixed(1)+'%';}));
+    const wins=[0,1,2,3].map(c=>{let best=null,bv=Infinity,cnt=0;DS.forEach(d=>{const v=P[d][c];if(v!==null){cnt++;if(v<bv){bv=v;best=d;}}});return cnt>=2?best:null;});
+    const got=wins.map((w,i)=>w?CATS[i]+': '+DN[w]:null).filter(Boolean);
+    let msg='';
+    if(got.length){msg='Lowest power: '+got.join('; ')+'.';if(new Set(wins.filter(Boolean)).size>1)msg+=' The best version changes with opcode speed. That crossover is your break-even result.';}
+    $('win').textContent=msg;
+  }
+  document.querySelectorAll('#res input').forEach(i=>i.addEventListener('input',renderRes));
+  renderRes();
+})();
+</script>
+</body>
+</html>

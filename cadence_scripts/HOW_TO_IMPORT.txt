@@ -1,0 +1,58 @@
+HOW TO IMPORT THE 4-BIT ALU (VERSION A) INTO CADENCE VIRTUOSO
+=============================================================
+
+File: alu4_import.il   (a SKILL script - Cadence's own scripting language)
+
+It is already set to YOUR cell names:
+   AND gate ......... AND        (tries AND2 if AND is missing)
+   OR gate .......... OR         (tries OR2)
+   XOR gate ......... XOR        (tries XOR2)
+   NOT gate ......... NOT        (tries INV)
+   8-to-1 mux ....... 8x1MUX
+   3-to-8 decoder ... DECODER
+   4-bit adder ...... 4BITADDER
+   4-bit subtractor . 4BITsubtractior
+   4-bit multiplier . 4BITmultiplier
+   4-bit divider .... 4BIT_DIVIDER
+The library is found automatically (the one that contains 8x1MUX and 4BITADDER).
+
+What it builds: a NEW cell  ALU4_VER3  (version A) - it does not touch
+4BIT_ALU_VERSIONA, ALU_VER3 or any of your other cells.
+  - DECODER, 60 isolation AND gates (7 banks x 8 + 4 for NOT),
+  - 4BITADDER, 4BITsubtractior, 4BITmultiplier, 4BIT_DIVIDER,
+  - 4 AND + 4 OR + 4 XOR + 4 NOT for the logic ops,
+  - eight 8x1MUX output muxes, invert stage (1 AND + 4 XOR),
+  - pins A3..A0 B3..B0 S3..S0 (in), Y7..Y0 (out), VDD, GND.
+  Every pin of every block gets a short wire + wire label (net name).
+  Same label = connected, so the circuit is fully wired by name.
+  Netlist checked in simulation: 3072 cases, 0 errors.
+
+STEP 1  Copy alu4_import.il to your Linux home folder, e.g. /home/<you>/alu4_import.il
+
+STEP 2  In the CIW (main Virtuoso window, command line at the bottom) type:
+          load("/home/<you>/alu4_import.il")
+
+STEP 3  Read the CIW output:
+          "Done. Open <lib> / ALU4_VER3 / schematic"  -> success.
+          "MISSING PIN  : X on cell Y (its pins are: ...)"
+               -> your symbol uses a different pin name. Open alu4_import.il,
+                  add a line inside alu4Pin, e.g.
+                  ("ADD4" (("S3" "SUM3") ("S2" "SUM2") ("S1" "SUM1") ("S0" "SUM0")))
+                  and load again. (Or send me a screenshot of the CIW output.)
+          "MISSING CELL" -> a cell name is wrong; fix it in alu4Cell.
+        Nothing is built until all names match, so it is safe to run again.
+
+STEP 4  Open <lib> > ALU4_VER3 > schematic, press Check and Save (X).
+        Make a symbol if none appeared: Create > Cellview > From Cellview.
+        Test it with the same testbench and pulses as before.
+
+Other versions (after loading once), type in the CIW:
+   alu4Make("N")   -> ALU4_VER1  (normal, no isolation)
+   alu4Make("B")   -> ALU4_VER2  (version B)
+   alu4Make("C")   -> ALU4_VER_C (version C, with pmos1v sleep switches)
+
+If ALU4_VER3 already exists the script will not touch it. To rebuild, delete it
+first, or type   alu4Overwrite = t   in the CIW and then  alu4Make("A")
+
+The layout is in columns (pins | decoder | isolation | units | muxes | invert | outputs),
+connected by labels instead of long drawn wires - it simulates exactly the same.

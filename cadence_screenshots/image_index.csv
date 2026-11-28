@@ -1,0 +1,102 @@
+no,date,folder,packaged_file,original_upload_name,status,description
+000,2026-10-20,A_early_gates_multiplier,000_2026-10-20_and_gate_waveform_spikes.png,1792522469754_image.png,info,"1-bit AND gate transient waveform; asked about small spikes (explained as hazards / feedthrough, not errors)"
+001,2026-10-21,A_early_gates_multiplier,001_2026-10-21_multiplier_schematic_warnings.jpeg,1792594597028_WhatsApp_Image_2026-10-21_at_8_26_12_PM.jpeg,info,2-bit MULTIPLIER schematic (photo) showing warnings at GND/VDD pins
+002,2026-10-21,A_early_gates_multiplier,002_2026-10-21_symbol_generation_form.jpeg,1792595143578_WhatsApp_Image_2026-10-21_at_8_35_31_PM.jpeg,info,"Create Cellview From Cellview (symbol generation) form: ""what to give for symbol making"""
+003,2026-10-21,A_early_gates_multiplier,003_2026-10-21_multiplier_symbol_mistyped_label.jpeg,1792595482998_WhatsApp_Image_2026-10-21_at_8_41_07_PM.jpeg,info,"MULTIPLIER symbol with mistyped pin label ""Q0A0"" (how to edit the label)"
+004,2026-10-21,A_early_gates_multiplier,004_2026-10-21_vpulse_properties_form.jpeg,1792597151819_WhatsApp_Image_2026-10-21_at_9_08_37_PM.jpeg,info,vpulse source property form (asked for correct values)
+005,2026-10-21,A_early_gates_multiplier,005_2026-10-21_spectre_error_model_defined.jpeg,1792598082760_WhatsApp_Image_2026-10-21_at_9_24_32_PM.jpeg,fault,"Spectre log with SFE-396 ""model already defined"" error (gpdk045 and gpdk090 both loaded)"
+006,2026-10-21,A_early_gates_multiplier,006_2026-10-21_multiplier_testbench.jpeg,1792598091614_WhatsApp_Image_2026-10-21_at_9_24_33_PM.jpeg,info,MULTIPLIER_TB testbench schematic (photo)
+007,2026-10-21,A_early_gates_multiplier,007_2026-10-21_model_library_setup.jpeg,1792598661145_WhatsApp_Image_2026-10-21_at_9_34_08_PM.jpeg,fix,"Model Library Setup window (gpdk045 + gpdk090 entries). Fix: keep only gpdk045.scs, section tt"
+008,2026-10-21,A_early_gates_multiplier,008_2026-10-21_spectre_log_model_files.jpeg,1792598723094_WhatsApp_Image_2026-10-21_at_9_35_14_PM.jpeg,info,Spectre log / model file listing during the model error
+009,2026-10-21,A_early_gates_multiplier,009_2026-10-21_multiplier_waveform_stuck.jpeg,1792599248160_WhatsApp_Image_2026-10-21_at_9_43_57_PM.jpeg,wrong,Multiplier waveform with outputs stuck (before stimulus fixed)
+010,2026-10-21,A_early_gates_multiplier,010_2026-10-21_vpulse_form_input1.jpeg,1792599950909_WhatsApp_Image_2026-10-21_at_9_55_23_PM.jpeg,info,vpulse property form for one of A0/A1/B0/B1 (timing check)
+011,2026-10-21,A_early_gates_multiplier,011_2026-10-21_vpulse_form_input2.jpeg,1792599961836_WhatsApp_Image_2026-10-21_at_9_55_24_PM.jpeg,info,vpulse property form for one of A0/A1/B0/B1
+012,2026-10-21,A_early_gates_multiplier,012_2026-10-21_vpulse_form_input3.jpeg,1792599970717_WhatsApp_Image_2026-10-21_at_9_55_24_PM__1_.jpeg,info,vpulse property form for one of A0/A1/B0/B1
+013,2026-10-21,A_early_gates_multiplier,013_2026-10-21_vpulse_form_input4.jpeg,1792599980123_WhatsApp_Image_2026-10-21_at_9_55_24_PM__2_.jpeg,info,vpulse property form for one of A0/A1/B0/B1
+014,2026-10-21,A_early_gates_multiplier,014_2026-10-21_multiplier_waveform_timing.jpeg,1792600713654_WhatsApp_Image_2026-10-21_at_10_08_18_PM.jpeg,info,Multiplier waveform after setting pulse values (timing check)
+015,2026-10-21,A_early_gates_multiplier,015_2026-10-21_ade_stop_time.jpeg,1792601303794_WhatsApp_Image_2026-10-21_at_10_18_14_PM.jpeg,info,"ADE window photo (stop time 80n vs 200n, model library)"
+016,2026-10-21,A_early_gates_multiplier,016_2026-10-21_multiplier_waveform_VERIFIED.jpeg,1792602102412_WhatsApp_Image_2026-10-21_at_10_31_27_PM.jpeg,correct,MULTIPLIER waveform with Gray-code inputs: VERIFIED 16/16 (P2 spikes = static hazard). Used as figure in paper draft
+017,2026-10-27,B_unit_circuits,017_2026-10-27_mux8_waveform_WRONG_TB.jpeg,1793100424077_WhatsApp_Image_2026-10-27_at_1_37_46_PM.jpeg,wrong,"8:1 MUX waveform, first run: S0/S2 vpulse settings swapped in testbench, only 4 of 8 VOUT pulses"
+018,2026-10-27,B_unit_circuits,018_2026-10-27_mux8_waveform2_WRONG_TB.jpeg,1793100439030_WhatsApp_Image_2026-10-27_at_1_37_52_PM.jpeg,wrong,8:1 MUX waveform (VOUT + inputs) from the same wrong-testbench run
+019,2026-10-27,B_unit_circuits,019_2026-10-27_mux2_schematic.jpeg,1793100449908_WhatsApp_Image_2026-10-27_at_1_37_52_PM__1_.jpeg,report,2:1 MUX (2x1MUX) schematic. Used in Week-04 report
+020,2026-10-27,B_unit_circuits,020_2026-10-27_mux2_testbench.jpeg,1793100463885_WhatsApp_Image_2026-10-27_at_1_37_52_PM__2_.jpeg,report,2:1 MUX testbench. Used in Week-04 report
+021,2026-10-27,B_unit_circuits,021_2026-10-27_mux2_waveform_VERIFIED.jpeg,1793100504238_WhatsApp_Image_2026-10-27_at_1_37_52_PM__3_.jpeg,correct,2:1 MUX waveform: VERIFIED 8/8. Used in Week-04 report
+022,2026-10-27,B_unit_circuits,022_2026-10-27_sub2_schematic_OLD_WRONG.jpeg,1793100512616_WhatsApp_Image_2026-10-27_at_1_37_52_PM__4_.jpeg,wrong,"2-bit SUBTRACTOR schematic, OLD WRONG wiring (top D to bottom Bin, bottom outputs swapped)"
+023,2026-10-27,B_unit_circuits,023_2026-10-27_sub2_testbench.jpeg,1793100542358_WhatsApp_Image_2026-10-27_at_1_37_52_PM__5_.jpeg,info,2BIT_SUBTRACTOR_TB testbench (stayed valid)
+024,2026-10-27,B_unit_circuits,024_2026-10-27_sub2_waveform_OLD_WRONG.jpeg,1793100550112_WhatsApp_Image_2026-10-27_at_1_37_52_PM__6_.jpeg,wrong,2-bit SUBTRACTOR waveform with old wiring: only 5/16 correct
+025,2026-10-27,B_unit_circuits,025_2026-10-27_mux8_waveform_WRONG_TB_dup.jpeg,1793100596743_WhatsApp_Image_2026-10-27_at_1_37_46_PM.jpeg,dup,Duplicate of the 8:1 MUX wrong-testbench waveform
+026,2026-10-27,B_unit_circuits,026_2026-10-27_add2_schematic.jpeg,1793100607016_WhatsApp_Image_2026-10-27_at_1_37_58_PM.jpeg,report,2-bit ADDER schematic. Used in Week-04 report
+027,2026-10-27,B_unit_circuits,027_2026-10-27_add2_testbench.jpeg,1793100618074_WhatsApp_Image_2026-10-27_at_1_38_01_PM.jpeg,report,2BITADDER_TB testbench. Used in Week-04 report
+028,2026-10-27,B_unit_circuits,028_2026-10-27_add2_waveform_VERIFIED.jpeg,1793100639021_WhatsApp_Image_2026-10-27_at_1_38_01_PM__1_.jpeg,correct,2-bit ADDER waveform: VERIFIED 16/16. Used in Week-04 report
+029,2026-10-27,B_unit_circuits,029_2026-10-27_sub2_schematic_zoom_OLD_WRONG.png,1793101084041_image.png,wrong,"2-bit SUBTRACTOR schematic zoom, still old wrong wiring (""I think connections are correct"")"
+030,2026-10-30,B_unit_circuits,030_2026-10-30_add2_waveform_photo.png,1793340364169_image.png,correct,2-bit ADDER waveform photo (2BITADDER_TB). User asked if it was the subtractor; it is the adder and is correct for the adder
+031,2026-10-30,B_unit_circuits,031_2026-10-30_sub2_waveform_after_rewire1_WRONG.jpeg,1793340648171_WhatsApp_Image_2026-10-30_at_11_40_36_AM.jpeg,wrong,"2-bit SUBTRACTOR waveform after first rewiring: still wrong (bottom outputs swapped, computes B-A)"
+032,2026-10-30,B_unit_circuits,032_2026-10-30_sub2_schematic_bottom_swapped.jpeg,1793340819070_WhatsApp_Image_2026-10-30_at_11_43_29_AM.jpeg,wrong,"2-bit SUBTRACTOR schematic photo: top block fixed, bottom block outputs still swapped"
+033,2026-10-30,B_unit_circuits,033_2026-10-30_sub2_waveform_B_minus_A.jpeg,1793341078564_WhatsApp_Image_2026-10-30_at_11_47_41_AM.jpeg,wrong,2-bit SUBTRACTOR waveform: wiring fixed but computes B-A (full subtractor A/B roles swapped)
+034,2026-10-30,B_unit_circuits,034_2026-10-30_full_subtractor_before_fix.jpeg,1793341310516_WhatsApp_Image_2026-10-30_at_11_51_41_AM.jpeg,wrong,FULL_SUBTRACTOR (1-bit) schematic before fix: A and B roles swapped in borrow logic
+035,2026-10-30,B_unit_circuits,035_2026-10-30_full_subtractor_after_pin_swap.jpeg,1793341633815_WhatsApp_Image_2026-10-30_at_11_57_04_AM.jpeg,correct,FULL_SUBTRACTOR after swapping A and B pin names: CORRECT
+036,2026-10-30,B_unit_circuits,036_2026-10-30_sub2_waveform_CORRECT_photo.jpeg,1793341764594_WhatsApp_Image_2026-10-30_at_11_59_14_AM.jpeg,correct,2-bit SUBTRACTOR waveform photo: CORRECT 16/16
+037,2026-10-30,B_unit_circuits,037_2026-10-30_mux8_inputs_after_fix.jpeg,1793342665488_WhatsApp_Image_2026-10-30_at_12_14_13_PM.jpeg,info,8:1 MUX waveform (N0-N7 inputs) after testbench fix (photo)
+038,2026-10-30,B_unit_circuits,038_2026-10-30_mux8_waveform_CORRECT_photo.jpeg,1793342676104_WhatsApp_Image_2026-10-30_at_12_14_12_PM.jpeg,correct,8:1 MUX waveform S0-S2 + VOUT with 8 pulses (photo): CORRECT
+039,2026-10-30,B_unit_circuits,039_2026-10-30_mux8_testbench.jpeg,1793352877968_WhatsApp_Image_2026-10-30_at_3_03_49_PM.jpeg,report,8x1MUX_TB testbench screenshot. Used in Week-04 report
+040,2026-10-30,B_unit_circuits,040_2026-10-30_mux8_waveform_VERIFIED.jpeg,1793352885141_WhatsApp_Image_2026-10-30_at_3_03_49_PM__1_.jpeg,correct,8:1 MUX waveform screenshot: VERIFIED (one pulse per 10 ns window). Used in report
+041,2026-10-30,B_unit_circuits,041_2026-10-30_mux8_schematic.jpeg,1793352896338_WhatsApp_Image_2026-10-30_at_3_03_50_PM.jpeg,report,8x1MUX schematic (tree of seven 2:1 muxes). Used in report
+042,2026-10-30,B_unit_circuits,042_2026-10-30_div2_schematic.jpeg,1793352902394_WhatsApp_Image_2026-10-30_at_3_03_50_PM__1_.jpeg,report,"DIVIDER schematic (4 NOT, 10 AND2, 3 OR2). Used in report; clean redraw = divider.png"
+043,2026-10-30,B_unit_circuits,043_2026-10-30_div2_testbench.jpeg,1793352909578_WhatsApp_Image_2026-10-30_at_3_03_50_PM__2_.jpeg,report,DIVIDER_TB. Used in report
+044,2026-10-30,B_unit_circuits,044_2026-10-30_div2_waveform_VERIFIED.jpeg,1793352916999_WhatsApp_Image_2026-10-30_at_3_03_51_PM.jpeg,correct,DIVIDER waveform: VERIFIED (12 valid + 4 divide-by-zero cases). Used in report
+045,2026-10-30,B_unit_circuits,045_2026-10-30_mul2_schematic.jpeg,1793352928526_WhatsApp_Image_2026-10-30_at_3_03_51_PM__1_.jpeg,report,MULTIPLIER schematic screenshot. Used in report
+046,2026-10-30,B_unit_circuits,046_2026-10-30_mul2_testbench.jpeg,1793352936880_WhatsApp_Image_2026-10-30_at_3_03_51_PM__2_.jpeg,report,MULTIPLIER_TB screenshot. Used in report
+047,2026-10-30,B_unit_circuits,047_2026-10-30_mul2_waveform_VERIFIED.jpeg,1793352946420_WhatsApp_Image_2026-10-30_at_3_03_52_PM.jpeg,correct,MULTIPLIER waveform screenshot: VERIFIED. Used in report
+048,2026-10-30,B_unit_circuits,048_2026-10-30_decoder_waveform_EN7_EN0_VERIFIED.jpeg,1793352959759_WhatsApp_Image_2026-10-30_at_2_45_25_PM.jpeg,correct,DECODER waveform EN7..EN0: VERIFIED. Used in report
+049,2026-10-30,B_unit_circuits,049_2026-10-30_decoder_testbench.jpeg,1793352977791_WhatsApp_Image_2026-10-30_at_3_03_52_PM__2_.jpeg,report,DECODER_TB. Used in report
+050,2026-10-30,B_unit_circuits,050_2026-10-30_decoder_waveform_EN4_S0_VERIFIED.jpeg,1793352992926_WhatsApp_Image_2026-10-30_at_2_45_25_PM__1_.jpeg,correct,DECODER waveform EN4..EN0 + S2..S0: VERIFIED. Used in report
+051,2026-10-30,B_unit_circuits,051_2026-10-30_decoder_schematic.jpeg,1793353226783_WhatsApp_Image_2026-10-30_at_3_03_52_PM__1_.jpeg,report,DECODER (3-to-8) schematic. Used in report; clean redraw = decoder.png
+052,2026-10-30,B_unit_circuits,052_2026-10-30_sub2_waveform_VERIFIED.jpeg,1793353365035_WhatsApp_Image_2026-10-30_at_3_12_32_PM.jpeg,correct,2-bit SUBTRACTOR waveform screenshot: CORRECT. Used in report
+053,2026-10-30,B_unit_circuits,053_2026-10-30_sub2_testbench_screenshot.jpeg,1793353371531_WhatsApp_Image_2026-10-30_at_3_12_33_PM.jpeg,report,2BIT_SUBTRACTOR_TB screenshot. Used in report
+054,2026-10-30,B_unit_circuits,054_2026-10-30_sub2_schematic_CORRECTED.jpeg,1793353377435_WhatsApp_Image_2026-10-30_at_3_12_33_PM__1_.jpeg,report,"2BIT_SUBTRACTOR schematic, corrected wiring. Used in report"
+055,2026-11-01,C_normal_ALU_VER1,055_2026-11-01_aluver1_test1_first_S2_wrong.jpeg,1793533986922_WhatsApp_Image_2026-11-01_at_5_21_01_PM.jpeg,wrong,"ALU_VER1 (normal) Test 1, first run: S2 delay was 10n (should be 20n); Y1/Y0 stuck"
+056,2026-11-01,B_unit_circuits,056_2026-11-01_decoder_schematic_dup.jpeg,1793534970590_WhatsApp_Image_2026-10-30_at_3_03_48_PM.jpeg,dup,Duplicate of the DECODER schematic (resent)
+057,2026-11-01,C_normal_ALU_VER1,057_2026-11-01_aluver1_test1_Y1Y0_stuck.jpeg,1793535094365_WhatsApp_Image_2026-11-01_at_5_39_12_PM.jpeg,wrong,ALU_VER1 Test 1 with S2 fixed: Y1 and Y0 still stuck at 0 (cause later found: Y1/Y0 mux VDD pin tied to GND)
+058,2026-11-01,C_normal_ALU_VER1,058_2026-11-01_aluver1_testbench.jpeg,1793535337286_WhatsApp_Image_2026-11-01_at_5_45_24_PM.jpeg,info,"ALU_VER1_TB testbench (A1=1, A0=0, B1=1, B0=0 vdc; S0-S3 vpulses)"
+059,2026-11-01,C_normal_ALU_VER1,059_2026-11-01_aluver1_schematic_overview.jpeg,1793535705107_WhatsApp_Image_2026-11-01_at_5_50_59_PM.jpeg,info,ALU_VER1 schematic overview (photo)
+060,2026-11-01,C_normal_ALU_VER1,060_2026-11-01_aluver1_zoom_units_muxes.jpeg,1793535716488_WhatsApp_Image_2026-11-01_at_5_51_00_PM.jpeg,info,ALU_VER1 zoom: unit blocks and the Y3/Y2 muxes
+061,2026-11-01,C_normal_ALU_VER1,061_2026-11-01_aluver1_zoom_units_muxes_dup.jpeg,1793535728833_WhatsApp_Image_2026-11-01_at_5_51_00_PM.jpeg,dup,Duplicate of the units/muxes zoom
+062,2026-11-01,C_normal_ALU_VER1,062_2026-11-01_aluver1_zoom_logic_mux_xor.jpeg,1793535751504_WhatsApp_Image_2026-11-01_at_5_51_00_PM__1_.jpeg,info,"ALU_VER1 zoom: logic gates, Y1/Y0 mux, XOR and INV gates"
+063,2026-11-01,C_normal_ALU_VER1,063_2026-11-01_aluver1_zoom_not_gates_inputs.jpeg,1793535760673_WhatsApp_Image_2026-11-01_at_5_51_00_PM__2_.jpeg,info,ALU_VER1 zoom: NOT gates and input pins
+064,2026-11-01,C_normal_ALU_VER1,064_2026-11-01_aluver1_schematic_overview_dup.jpeg,1793545287857_WhatsApp_Image_2026-11-01_at_5_50_59_PM.jpeg,dup,Duplicate of the ALU_VER1 overview
+065,2026-11-01,C_normal_ALU_VER1,065_2026-11-01_aluver1_zoom_units_muxes_dup2.jpeg,1793545300680_WhatsApp_Image_2026-11-01_at_5_51_00_PM.jpeg,dup,Duplicate of the units/muxes zoom
+066,2026-11-01,C_normal_ALU_VER1,066_2026-11-01_aluver1_zoom_units_muxes_b.jpeg,1793545310117_WhatsApp_Image_2026-11-01_at_5_51_00_PM__3_.jpeg,info,ALU_VER1 zoom: units and muxes (another view)
+067,2026-11-01,C_normal_ALU_VER1,067_2026-11-01_aluver1_zoom_logic_mux_xor_dup.jpeg,1793545319891_WhatsApp_Image_2026-11-01_at_5_51_00_PM__1_.jpeg,dup,Duplicate of the logic/mux/XOR zoom
+068,2026-11-01,C_normal_ALU_VER1,068_2026-11-01_aluver1_zoom_not_gates_dup.jpeg,1793545330137_WhatsApp_Image_2026-11-01_at_5_51_00_PM__2_.jpeg,dup,Duplicate of the NOT gates zoom
+069,2026-11-01,C_normal_ALU_VER1,069_2026-11-01_find_marker_solder_dots.png,1793553493043_image.png,info,"Find Marker: two ""Solder dot on cross over"" warnings (GND crossing GND, harmless)"
+070,2026-11-01,C_normal_ALU_VER1,070_2026-11-01_solder_dot_zoom.png,1793553603179_image.png,info,Zoom on a solder-dot crossover
+071,2026-11-01,C_normal_ALU_VER1,071_2026-11-01_mux_gnd_tie_crossings.png,1793553754575_image.png,info,"Y3/Y2 mux GND-tie crossings (GND to GND, harmless)"
+072,2026-11-01,C_normal_ALU_VER1,072_2026-11-01_ciw_0errors_1warning.png,1793554054161_image.png,info,"CIW log: 0 errors, 1 warning after tidying"
+073,2026-11-01,C_normal_ALU_VER1,073_2026-11-01_aluver1_waveform_still_stuck.png,1793554419737_image.png,wrong,ALU_VER1 waveform (23:03): Y1/Y0 still stuck
+074,2026-11-01,C_normal_ALU_VER1,074_2026-11-01_netname_mux_vout.png,1793554631194_image.png,info,"Net Name check: Y0 mux VOUT = net4, goes to XOR VA (fine)"
+075,2026-11-01,C_normal_ALU_VER1,075_2026-11-01_netname_mux_VDD_is_GND_FAULT.png,1793554760120_image.png,fault,Net Name check: Y1/Y0 mux VDD wire shows GND -> THE FAULT (mux unpowered)
+076,2026-11-01,C_normal_ALU_VER1,076_2026-11-01_netname_mux_gnd_ok.png,1793554778238_image.png,info,Net Name check: mux GND wire = GND (fine)
+077,2026-11-01,C_normal_ALU_VER1,077_2026-11-01_netname_mux_S0_ok.png,1793554808293_image.png,info,Net Name check: mux S0 = S0
+078,2026-11-01,C_normal_ALU_VER1,078_2026-11-01_netname_mux_S1_ok.png,1793554846255_image.png,info,Net Name check: mux S1 = S1
+079,2026-11-01,C_normal_ALU_VER1,079_2026-11-01_netname_mux_S2_ok.png,1793554883826_image.png,info,Net Name check: mux S2 = S2
+080,2026-11-01,C_normal_ALU_VER1,080_2026-11-01_aluver1_A2B2_CORRECT.png,1793555419288_image.png,correct,"ALU_VER1 Test 1 with A=2, B=2 after fixing mux VDD: CORRECT 16/16"
+081,2026-11-01,C_normal_ALU_VER1,081_2026-11-01_aluver1_run1_CORRECT.png,1793555748453_image.png,correct,"ALU_VER1 Run 1 (A=3, B=2): CORRECT 16/16"
+082,2026-11-02,C_normal_ALU_VER1,082_2026-11-02_aluver1_run2_glitches.png,1793589886758_image.png,correct,"ALU_VER1 Run 2 (A=2, B=3): looked correct (Y3 high in DIV slots); glitch question"
+083,2026-11-02,G_other,083_2026-11-02_claude_artifact_isolation_region.png,1793607679178_image.png,info,"Phone screenshot of Claude artifact ""2-bit ALU full schematics"" with the isolation-gate region circled"
+084,2026-11-06,D_versionB_ALU_VER2,084_2026-11-06_verB_run1_dead_nV.jpeg,1793943472537_WhatsApp_Image_2026-11-06_at_11_07_34_AM.jpeg,wrong,ALU_VER2 (version B) Run 1: all outputs ~0 nV (unpowered)
+085,2026-11-06,D_versionB_ALU_VER2,085_2026-11-06_verB_floating_drift.jpeg,1793943700297_WhatsApp_Image_2026-11-06_at_11_11_23_AM.jpeg,wrong,ALU_VER2: outputs drifting slowly (floating supply/ground)
+086,2026-11-08,D_versionB_ALU_VER2,086_2026-11-08_verB_Y2_missing_mul_div.jpeg,1794130162400_WhatsApp_Image_2026-11-08_at_2_59_08_PM.jpeg,wrong,"ALU_VER2 (AnyDesk photo, 8 Nov 14:28): Y2 missing in MUL/DIV slots"
+087,2026-11-09,D_versionB_ALU_VER2,087_2026-11-09_verB_run1_CORRECT.png,1794201313350_image.png,correct,"ALU_VER2 Run 1 (A=3, B=2), 9 Nov 10:44: CORRECT"
+088,2026-11-09,D_versionB_ALU_VER2,088_2026-11-09_verB_testbench_photo.jpeg,1794201344481_WhatsApp_Image_2026-11-09_at_10_45_30_AM.jpeg,info,"ALU_VER2_TB testbench photo (Run 1 vdc values, 10 fF caps C0-C3)"
+089,2026-11-09,D_versionB_ALU_VER2,089_2026-11-09_verB_run2_CORRECT.png,1794202376567_image.png,correct,"ALU_VER2 Run 2 (A=2, B=3), 9 Nov 11:02: CORRECT 40/40"
+090,2026-11-09,D_versionB_ALU_VER2,090_2026-11-09_verB_ADD_power_run_CORRECT.png,1794204438843_image.png,correct,ALU_VER2 ADD power-run waveform (B0/B1 pulses swapped vs standard): CORRECT; power 3.712 uW
+091,2026-11-09,D_versionB_ALU_VER2,091_2026-11-09_verB_AND_power_run_CORRECT.png,1794208419275_image.png,correct,ALU_VER2 AND power-run waveform: CORRECT (Y3=Y2=0)
+092,2026-11-09,E_versionA_ALU_VER3,092_2026-11-09_verA_run1_NOTA_PASSA_wrong.png,1794218537603_image.png,wrong,"ALU_VER3 (version A) Run 1, 9 Nov 15:31: NOT A = 0011 and PASS A = 0000 (wrong), other 14 slots correct"
+093,2026-11-09,E_versionA_ALU_VER3,093_2026-11-09_verA_schematic_logic_isolation.png,1794218910687_image.png,info,"ALU_VER3 schematic: logic units, isolation AND gates, NOT gates, decoder"
+094,2026-11-10,E_versionA_ALU_VER3,094_2026-11-10_verA_run1_same_fault.png,1794284133967_image.png,wrong,"ALU_VER3 Run 1, 10 Nov 09:41: same NOT A / PASS A fault"
+095,2026-11-10,E_versionA_ALU_VER3,095_2026-11-10_verA_run2_NOTA_PASSA_wrong.png,1794284595866_image.png,wrong,"ALU_VER3 Run 2, 10 Nov 09:52: NOT A = 0011, PASS A = 0000 (NOT unit input held at 0)"
+096,2026-11-10,E_versionA_ALU_VER3,096_2026-11-10_verA_NOT_isolation_gates_EN7.png,1794284730953_image.png,info,ALU_VER3: the two NOT-unit isolation gates (VB on EN7) and decoder pins; visible wiring looked correct
+097,2026-11-10,E_versionA_ALU_VER3,097_2026-11-10_verA_tb_1227_unanalysed.png,1794293967188_image.png,info,"ALU_VER3_TB photo, 10 Nov 12:27 (probably a Run 2 attempt); not analysed (unreadable)"
+098,2026-11-10,E_versionA_ALU_VER3,098_2026-11-10_verA_TB1_run1_CORRECT.png,1794297589342_image.png,correct,"ALU_VER3_TB1 Run 1, 10 Nov 13:10: CORRECT including NOT A = 0000 and PASS A = 0011"
+099,2026-11-09,D_versionB_ALU_VER2,099_2026-11-09_verB_run1_CORRECT_photo2.jpeg,1794312991665_WhatsApp_Image_2026-11-09_at_10_44_42_AM.jpeg,correct,Another photo of ALU_VER2 Run 1 (9 Nov 10:44): CORRECT. (The run called wrong was 8 Nov 14:28)
+100,2026-11-10,F_versionC,100_2026-11-10_verC_first_attempt_WRONG.jpg,20261110_1348105422006825710175839.jpg,wrong,"Version C first attempt (NOT + PMOS M0 + 2-bit adder): VVDD0 placed as a PIN on the PMOS source (wrong), NOT IN unconnected (wrong)"

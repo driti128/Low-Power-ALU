@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2-bit divider with 2-input gates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F8F4; --grid:#E2E7DF; --ink:#1E2A3A; --muted:#5A6676;
+  --wire:#7A8796; --hi:#E8590C; --gate:#FFFFFF; --panel:#FFFFFF; --line:#D5DBD2;
+  --accent:#0E6E6D; --row:#FFF1E6;
+  --sans:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4;
+    --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+    --accent:#4FC2C0; --row:#3A2414; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4;
+  --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+  --accent:#4FC2C0; --row:#3A2414; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0; font-family:var(--sans); color:var(--ink); background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px; line-height:1.55; font-size:17px;
+}
+main{max-width:1240px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 10px;letter-spacing:-0.01em}
+h2{font-size:22px;margin:40px 0 12px}
+p{max-width:72ch;margin:0 0 12px}
+code,.mono{font-family:var(--mono);font-size:0.92em}
+.lede{color:var(--muted)}
+.bench{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:22px;
+}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:14px}
+.sw{
+  font:600 16px var(--mono);display:inline-flex;align-items:center;gap:10px;
+  padding:8px 14px;border-radius:999px;border:2px solid var(--wire);background:transparent;color:var(--ink);cursor:pointer;
+}
+.sw b{display:inline-block;min-width:1ch;color:var(--wire)}
+.sw[aria-pressed="true"]{border-color:var(--hi)}
+.sw[aria-pressed="true"] b{color:var(--hi)}
+.sw:focus-visible,.tt tr:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.readout{font-size:16px;color:var(--muted)}
+.readout strong{color:var(--ink);font-family:var(--mono)}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--muted);margin-top:10px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+svg.sch{display:block;width:100%;min-width:980px;height:auto}
+.w{stroke:var(--wire);stroke-width:2;fill:none;stroke-linecap:round}
+.w.hi{stroke:var(--hi);stroke-width:2.6}
+.dot{fill:var(--wire)} .dot.hi{fill:var(--hi)}
+.g{fill:var(--gate);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.gt{font:700 13px var(--sans);fill:var(--muted)}
+.inst{font:600 13px var(--mono);fill:var(--accent)}
+.lbl{font:600 13px var(--mono);fill:var(--ink)}
+.pin{font:700 18px var(--mono);fill:var(--ink)}
+.eq{font:400 13px var(--mono);fill:var(--muted)}
+.val{font:700 18px var(--mono);fill:var(--wire)} .val.hi{fill:var(--hi)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 6px;font-size:17px;font-family:var(--mono)}
+.card p{font-size:15px;margin:0 0 6px;color:var(--muted)}
+.card .eqn{font-family:var(--mono);font-size:16px;color:var(--ink);margin-bottom:8px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table.tt{border-collapse:collapse;width:100%;min-width:560px;font-family:var(--mono);font-size:15px}
+.tt th,.tt td{padding:7px 12px;text-align:center;border-bottom:1px solid var(--line)}
+.tt th{font-family:var(--sans);font-size:14px;color:var(--muted);font-weight:700}
+.tt tr.sel td{background:var(--row)}
+.tt tbody tr{cursor:pointer}
+.tt td.na{color:var(--muted);font-family:var(--sans);font-size:14px}
+.tt .sep{border-left:2px solid var(--line)}
+ol.steps{max-width:72ch;padding-left:22px}
+ol.steps li{margin-bottom:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>2-bit divider, built from 2-input gates only</h1>
+<p class="lede">Dividend A = A1A0 is divided by divisor B = B1B0, giving quotient Q = Q1Q0 and remainder R = R1R0. Flip the four input switches and every wire carrying a logic 1 lights up orange, so you can follow a signal from its input pin, through each gate, to the output.</p>
+
+<section class="bench" aria-label="Interactive schematic">
+  <div class="controls">
+    <button class="sw" data-in="A1" aria-pressed="false">A1 <b>0</b></button>
+    <button class="sw" data-in="A0" aria-pressed="false">A0 <b>0</b></button>
+    <button class="sw" data-in="B1" aria-pressed="false">B1 <b>0</b></button>
+    <button class="sw" data-in="B0" aria-pressed="false">B0 <b>0</b></button>
+    <span class="readout" id="readout"></span>
+  </div>
+  <div class="scroll"><svg class="sch" id="sch" role="img" aria-label="Gate-level schematic of the 2-bit divider"></svg></div>
+  <div class="key">
+    <span><svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" class="w hi"/></svg>Wire at logic 1</span>
+    <span><svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" class="w"/></svg>Wire at logic 0</span>
+    <span><svg width="14" height="14"><circle cx="7" cy="7" r="4" class="dot"/></svg>Dot means the wires are joined</span>
+    <span>Wires that cross without a dot are not connected</span>
+  </div>
+</section>
+
+<h2>The four output equations</h2>
+<p>Each output is a sum of products: AND gates make the product terms, and OR gates add them. The prime (′) means the inverted signal coming out of a NOT gate. Because only 2-input gates are used, any term with three or four signals is built in two steps, and the three-term OR for Q0 is built from two OR2 gates.</p>
+<div class="cols">
+  <div class="card"><h3>Q1, quotient MSB</h3><div class="eqn">Q1 = A1·B1′</div><p>One gate: U5.</p></div>
+  <div class="card"><h3>Q0, quotient LSB</h3><div class="eqn">Q0 = (A0·B1′ + A1·B0′) + A1·A0</div><p>U6, U7, U8 make n1, n2, n3. U9 makes n6 = n1 + n2, then U10 makes Q0 = n6 + n3.</p></div>
+  <div class="card"><h3>R1, remainder MSB</h3><div class="eqn">R1 = (A1·A0′)·(B1·B0)</div><p>U11 makes n7 = A1·A0′, U12 makes n8 = B1·B0, then U13 makes R1 = n7·n8.</p></div>
+  <div class="card"><h3>R0, remainder LSB</h3><div class="eqn">R0 = A0·B0′ + (A1′·A0)·B1</div><p>U14 makes n4. U15 makes n9 = A1′·A0, U16 makes n5 = n9·B1, then U17 makes R0 = n4 + n5.</p></div>
+</div>
+
+<h2>Truth table</h2>
+<p>Click any row to load those inputs into the schematic. Rows with B = 00 are division by zero, so the outputs there don’t matter.</p>
+<div class="tablewrap">
+<table class="tt">
+  <thead><tr><th>A1</th><th>A0</th><th>B1</th><th>B0</th><th class="sep">A ÷ B</th><th class="sep">Q1</th><th>Q0</th><th>R1</th><th>R0</th></tr></thead>
+  <tbody id="tbody"></tbody>
+</table>
+</div>
+
+<h2>Gate list for Virtuoso</h2>
+<div class="tablewrap">
+<table class="tt">
+  <thead><tr><th>Instance</th><th>Gate</th><th>Inputs</th><th>Output</th></tr></thead>
+  <tbody id="glist"></tbody>
+</table>
+</div>
+<p style="margin-top:12px">In total: 4 NOT, 10 AND2 and 3 OR2, so you only need three cells: an inverter, a 2-input AND and a 2-input OR. Name your wires as shown (A1n for A1′, n1 to n9 for the internal nets) so your netlist matches this drawing.</p>
+</main>
+
+<script>
+(function(){
+  const S={A1:0,A0:0,B1:0,B0:0};
+  const pr=n=>/^[AB][01]n$/.test(n)?n.slice(0,-1)+'′':n;
+  let s='';
+  const L=(x1,y1,x2,y2,n)=>{s+=`<line class="w" data-net="${n}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`};
+  const P=(d,n)=>{s+=`<path class="w" data-net="${n}" d="${d}"/>`};
+  const D=(x,y,n)=>{s+=`<circle class="dot" data-net="${n}" cx="${x}" cy="${y}" r="4.5"/>`};
+  const T=(x,y,t,c,a)=>{s+=`<text class="${c}" x="${x}" y="${y}" text-anchor="${a||'start'}">${t}</text>`};
+  const R={A1:90,A1n:145,A0:225,A0n:280,B1:360,B1n:415,B0:495,B0n:550};
+  const C1=650,C2=850,C3=990,OUTX=1120,BOT=850;
+  const out={};
+  const GL=[];
+
+  ['A1','A0','B1','B0'].forEach((v,i)=>{
+    const x=R[v],xn=R[v+'n'];
+    T(x,30,v,'pin','middle');
+    s+=`<circle class="dot" data-net="${v}" cx="${x}" cy="44" r="5"/>`;
+    L(x,44,x,BOT,v); D(x,66,v); L(x,66,xn,66,v); L(xn,66,xn,80,v);
+    s+=`<path class="g" d="M${xn-13} 80 L${xn+13} 80 L${xn} 104 Z"/><circle class="g" cx="${xn}" cy="110" r="5"/>`;
+    L(xn,115,xn,BOT,v+'n');
+    T(xn+18,90,'U'+(i+1),'inst'); T(xn+18,106,'NOT','gt');
+    T(x,BOT+20,pr(v),'lbl','middle'); T(xn,BOT+20,pr(v+'n'),'lbl','middle');
+    GL.push(['U'+(i+1),'NOT',v,pr(v+'n')]);
+  });
+
+  function feed(n,src,tx,ty){
+    if(src==='rail'){D(R[n],ty,n);L(R[n],ty,tx,ty,n);T(tx-8,ty-5,pr(n),'lbl','end');return;}
+    const o=out[n];
+    if(Math.abs(o.y-ty)<0.5)L(o.x,o.y,tx,ty,n);
+    else P(`M${o.x} ${o.y} H${src} V${ty} H${tx}`,n);
+  }
+  function gate(id,type,x,top,ins,o){
+    const h=44,cy=top+22,ys=[top+11,top+33];
+    ins.forEach((inp,i)=>{
+      const off=type==='OR'?5.25:0;
+      feed(inp.n,inp.via,x+off,ys[i]);
+    });
+    let ox;
+    if(type==='AND'){s+=`<path class="g" d="M${x} ${top} H${x+34} A22 22 0 0 1 ${x+34} ${top+h} H${x} Z"/>`;T(x+30,cy+5,'AND','gt','middle');ox=x+56;}
+    else{s+=`<path class="g" d="M${x} ${top} Q${x+14} ${cy} ${x} ${top+h} Q${x+34} ${top+h} ${x+62} ${cy} Q${x+34} ${top} ${x} ${top} Z"/>`;T(x+26,cy+5,'OR','gt','middle');ox=x+62;}
+    T(x,top-8,`${id} ${type}2`,'inst');
+    out[o]={x:ox,y:cy};
+    GL.push([id,type+'2',ins.map(i=>pr(i.n)).join(', '),o]);
+  }
+  function label(n,dx){const o=out[n];T(o.x+(dx||20),o.y-6,n,'lbl','middle');}
+  function outPin(n,eq){
+    const o=out[n];L(o.x,o.y,OUTX,o.y,n);
+    s+=`<circle class="dot" data-net="${n}" cx="${OUTX}" cy="${o.y}" r="5"/>`;
+    T(OUTX+14,o.y+6,n,'pin');
+    s+=`<text class="val" data-net="${n}" data-val="${n}" x="${OUTX+48}" y="${o.y+6}">0</text>`;
+    T(OUTX+14,o.y+26,eq,'eq');
+  }
+
+  gate('U5','AND',C1,170,[{n:'A1',via:'rail'},{n:'B1n',via:'rail'}],'Q1');
+  gate('U6','AND',C1,270,[{n:'A0',via:'rail'},{n:'B1n',via:'rail'}],'n1');
+  gate('U7','AND',C1,340,[{n:'A1',via:'rail'},{n:'B0n',via:'rail'}],'n2');
+  gate('U8','AND',C1,410,[{n:'A1',via:'rail'},{n:'A0',via:'rail'}],'n3');
+  gate('U11','AND',C1,510,[{n:'A1',via:'rail'},{n:'A0n',via:'rail'}],'n7');
+  gate('U12','AND',C1,580,[{n:'B1',via:'rail'},{n:'B0',via:'rail'}],'n8');
+  gate('U14','AND',C1,680,[{n:'A0',via:'rail'},{n:'B0n',via:'rail'}],'n4');
+  gate('U15','AND',C1,750,[{n:'A1n',via:'rail'},{n:'A0',via:'rail'}],'n9');
+  ['n1','n2','n3','n7','n8','n4','n9'].forEach(n=>label(n));
+
+  gate('U9','OR',C2,305,[{n:'n1',via:770},{n:'n2',via:770}],'n6');
+  gate('U13','AND',C2,545,[{n:'n7',via:770},{n:'n8',via:770}],'R1');
+  gate('U16','AND',C2,785,[{n:'n9',via:770},{n:'B1',via:'rail'}],'n5');
+  label('n6',16); label('n5',16);
+
+  gate('U10','OR',C3,349,[{n:'n6',via:940},{n:'n3',via:960}],'Q0');
+  gate('U17','OR',C3,730,[{n:'n4',via:960},{n:'n5',via:940}],'R0');
+
+  outPin('Q1','A1·B1′'); outPin('Q0','n6 + n3'); outPin('R1','n7·n8'); outPin('R0','n4 + n5');
+
+  const svg=document.getElementById('sch');
+  svg.setAttribute('viewBox',`0 0 1290 ${BOT+40}`);
+  svg.innerHTML=s;
+
+  document.getElementById('glist').innerHTML=GL.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+
+  function ev(v){
+    const n={...v,A1n:1-v.A1,A0n:1-v.A0,B1n:1-v.B1,B0n:1-v.B0};
+    n.Q1=n.A1&n.B1n; n.n1=n.A0&n.B1n; n.n2=n.A1&n.B0n; n.n3=n.A1&n.A0;
+    n.n6=n.n1|n.n2; n.Q0=n.n6|n.n3;
+    n.n7=n.A1&n.A0n; n.n8=n.B1&n.B0; n.R1=n.n7&n.n8;
+    n.n4=n.A0&n.B0n; n.n9=n.A1n&n.A0; n.n5=n.n9&n.B1; n.R0=n.n4|n.n5;
+    return n;
+  }
+  const tbody=document.getElementById('tbody'),rows=[];
+  for(let a=0;a<4;a++)for(let b=0;b<4;b++){
+    const v={A1:a>>1,A0:a&1,B1:b>>1,B0:b&1},n=ev(v);
+    const tr=document.createElement('tr');tr.tabIndex=0;
+    tr.innerHTML=`<td>${v.A1}</td><td>${v.A0}</td><td>${v.B1}</td><td>${v.B0}</td><td class="sep">${a} ÷ ${b}</td>`+
+      (b===0?`<td class="na sep" colspan="4">Undefined, divide by zero</td>`:`<td class="sep">${n.Q1}</td><td>${n.Q0}</td><td>${n.R1}</td><td>${n.R0}</td>`);
+    const pick=()=>{Object.assign(S,v);render();};
+    tr.addEventListener('click',pick);
+    tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}});
+    tbody.appendChild(tr);rows.push({tr,a,b});
+  }
+  function render(){
+    const n=ev(S);
+    svg.querySelectorAll('[data-net]').forEach(el=>el.classList.toggle('hi',!!n[el.dataset.net]));
+    svg.querySelectorAll('[data-val]').forEach(el=>el.textContent=n[el.dataset.val]);
+    document.querySelectorAll('.sw').forEach(b=>{const k=b.dataset.in;b.setAttribute('aria-pressed',S[k]?'true':'false');b.querySelector('b').textContent=S[k];});
+    const A=S.A1*2+S.A0,B=S.B1*2+S.B0;
+    document.getElementById('readout').innerHTML=B===0
+      ?`A = <strong>${A}</strong>, B = <strong>0</strong>: division by zero, outputs are meaningless`
+      :`A = <strong>${A}</strong>, B = <strong>${B}</strong> → Q = <strong>${n.Q1}${n.Q0}</strong> (${n.Q1*2+n.Q0}), R = <strong>${n.R1}${n.R0}</strong> (${n.R1*2+n.R0})`;
+    rows.forEach(r=>r.tr.classList.toggle('sel',r.a===A&&r.b===B));
+    for(let a=0;a<4;a++)for(let b=1;b<4;b++){}
+  }
+  document.querySelectorAll('.sw').forEach(b=>b.addEventListener('click',()=>{S[b.dataset.in]^=1;render();}));
+  S.A1=1;S.A0=1;S.B1=1;S.B0=0;render();
+})();
+</script>
+</body>
+</html>

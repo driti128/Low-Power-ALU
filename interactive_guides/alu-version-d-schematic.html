@@ -1,0 +1,341 @@
+<title>ALU Version D Schematic</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: same gate-level schematic style as the 2-bit full-schematics page; build steps, interactive schematic, connection table, decoder */
+:root{
+  --paper:#F6F8F4; --grid:#E2E7DF; --ink:#1E2A3A; --muted:#5A6676;
+  --wire:#7A8796; --hi:#E8590C; --gate:#FFFFFF; --panel:#FFFFFF; --line:#D5DBD2;
+  --accent:#0E6E6D; --row:#F3EAFE; --new:#7A3FC2;
+  --sans:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4; --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+  --accent:#4FC2C0; --row:#2A1D3D; --new:#C9A2FF; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4; --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+  --accent:#4FC2C0; --row:#2A1D3D; --new:#C9A2FF; color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+body{font-family:var(--sans);color:var(--ink);background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;line-height:1.55;font-size:17px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1240px;margin:0 auto;padding-block:32px 64px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 10px;text-wrap:balance}
+h2{font-size:23px;margin:40px 0 10px;text-wrap:balance}
+p{max-width:76ch;margin:0 0 12px}
+code{font-family:var(--mono);font-size:.92em}
+.lede{color:var(--muted)}
+.bench{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:12px}
+.sw{font:600 16px var(--mono);display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;border:2px solid var(--wire);background:transparent;color:var(--ink);cursor:pointer}
+.sw b{display:inline-block;min-width:1ch;color:var(--wire)}
+.sw[aria-pressed="true"]{border-color:var(--hi)} .sw[aria-pressed="true"] b{color:var(--hi)}
+.sw:focus-visible,.op:focus-visible,.tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.readout{font-size:16px;color:var(--muted);margin-bottom:10px}
+.readout strong{color:var(--ink);font-family:var(--mono)}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--muted);margin-top:10px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+svg.sch{display:block;width:100%;height:auto;margin:0 auto}
+.w{stroke:var(--wire);stroke-width:2;fill:none;stroke-linecap:round}
+.w.hi{stroke:var(--hi);stroke-width:2.6}
+.dot{fill:var(--wire)} .dot.hi{fill:var(--hi)}
+.g{fill:var(--gate);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.gn{fill:var(--gate);stroke:var(--new);stroke-width:2.6;stroke-linejoin:round}
+.gt{font:700 13px var(--sans);fill:var(--muted)}
+.inst{font:600 13px var(--mono);fill:var(--accent)}
+.newt{font:700 12px var(--mono);fill:var(--new)}
+.lbl{font:600 13px var(--mono);fill:var(--ink)}
+.pin{font:700 18px var(--mono);fill:var(--ink)}
+.eq{font:400 13px var(--mono);fill:var(--muted)}
+.val{font:700 18px var(--mono);fill:var(--wire)} .val.hi{fill:var(--hi)}
+.gl{fill:none;stroke:var(--ink);stroke-width:2}
+.pl{font:600 11px var(--mono);fill:var(--ink)}
+.idx{font:600 11px var(--mono);fill:var(--muted)} .idx.on{fill:var(--accent)}
+.grp{fill:none;stroke:var(--wire);stroke-width:1;stroke-dasharray:5 4}
+.w.dim{opacity:.16}
+.g.blk.active{stroke:var(--accent);stroke-width:3.5}
+.g.blk.asleep{opacity:.4}
+.pmos{fill:none;stroke:var(--ink);stroke-width:2.5}
+.pmosn{fill:none;stroke:var(--new);stroke-width:2.8}
+.ops,.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.op{font:600 14px var(--mono);padding:7px 12px;border-radius:8px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.op[aria-checked="true"]{border-color:var(--accent);color:var(--accent)}
+.tab{font:700 16px var(--sans);padding:10px 18px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tab[aria-selected="true"]{border-color:var(--accent);color:var(--accent)}
+.lab{font-size:14px;color:var(--muted);margin:0 0 4px}
+.vsum{border-left:4px solid var(--new);padding:8px 14px;margin:0 0 14px;max-width:84ch}
+ol.steps{max-width:84ch;padding-left:22px} ol.steps li{margin-bottom:6px}
+.tbl{overflow-x:auto;margin:8px 0 14px}
+table{border-collapse:collapse;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;white-space:nowrap}
+th{background:var(--paper)} td{font-family:var(--mono);font-size:13px}
+tr.new td{background:var(--row)}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:6px 0 14px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat .k{font-size:14px;color:var(--muted)} .stat .v{font:700 20px var(--mono)}
+</style>
+
+<main>
+<h1>ALU Version D Schematic</h1>
+<p class="lede">Version D combines the two best ideas of the project: the operand isolation of version A on all eight units, and the PMOS power gating of version C on the four arithmetic units. Every gate and wire is drawn. Parts that are <b style="color:var(--new)">new compared with version A</b> are purple. Switch the inputs and the opcode; wires at logic 1 turn orange.</p>
+
+<h2 style="margin-top:20px">How to build it in Cadence</h2>
+<ol class="steps">
+<li>Library Manager: right-click <b>ALU_VER3</b> (version A) → <b>Copy</b> → new cell name <b>ALU_VER_D</b>. Do not edit ALU_VER3.</li>
+<li>Open your <b>version C</b> cell. Select the <b>4 NOT gates</b> and <b>4 PMOS headers</b> (with their short wires), copy them (<kbd>C</kbd>), switch to the ALU_VER_D window and place them above the four arithmetic units, as in the drawing below.</li>
+<li>Wire them exactly as in the connection table: EN<sub>k</sub> → NOT → PMOS gate; PMOS source and body → VDD; PMOS drain → new wire VVDD<sub>k</sub>.</li>
+<li>On each arithmetic unit (adder, subtractor, multiplier, divider), <b>delete the wire from its VDD pin to VDD</b> and connect that pin to its VVDD<sub>k</sub> instead.</li>
+<li>Everything else stays exactly as in version A: the decoder, all 30 isolation AND gates (EN<sub>0</sub>–EN<sub>7</sub> all used), the logic units, the four 8:1 muxes and the invert stage.</li>
+<li><kbd>X</kbd> (Check and Save), then Create → Cellview → From Cellview to make the symbol. Copy the version C testbench to <b>ALU_VER_D_TB</b> and swap the ALU instance to ALU_VER_D (<kbd>Q</kbd> → Cell Name).</li>
+</ol>
+
+<h2>Connections to add (the purple parts)</h2>
+<div class="tbl"><table>
+<tr><th>Instance</th><th>Device</th><th>Pin</th><th>Connects to</th></tr>
+<tbody id="ctab"></tbody>
+</table></div>
+<p style="font-size:15px;color:var(--muted)">The NOT gates' own supply pins stay on VDD and GND. The PMOS is gpdk045 <code>pmos1v</code>, W = 120n, L = 45n, the same as in version C.</p>
+
+<h2>Full schematic</h2>
+<div class="tabs" role="tablist" aria-label="Version" id="vsel"></div>
+<p class="vsum" id="vsum"></p>
+<div class="bench">
+  <p class="lab">Inputs</p>
+  <div class="controls" id="sws"></div>
+  <p class="lab">Opcode S3 S2 S1 S0</p>
+  <div class="ops" role="radiogroup" aria-label="Opcode" id="ops"></div>
+  <div class="readout" id="readout"></div>
+  <div class="panel">
+    <div class="stat"><div class="k">Units powered now</div><div class="v" id="pw">–</div></div>
+    <div class="stat"><div class="k">Units isolated now</div><div class="v" id="iso">–</div></div>
+    <div class="stat"><div class="k">Added transistors vs normal ALU</div><div class="v" id="tr">–</div></div>
+  </div>
+  <div class="scroll"><svg class="sch" id="sch" role="img" aria-label="Gate-level schematic of the selected ALU version" style="max-width:1080px;min-width:840px"></svg></div>
+  <div class="key">
+    <span><svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" class="w hi"/></svg>Wire at logic 1</span>
+    <span><svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" class="w"/></svg>Wire at logic 0</span>
+    <span><svg width="14" height="14"><circle cx="7" cy="7" r="4" class="dot"/></svg>Dot = joined; a crossing without a dot is not connected</span>
+    <span style="color:var(--new);font-weight:700">Purple = new in version D</span>
+  </div>
+</div>
+
+<h2>Expected results for your runs</h2>
+<div class="tbl"><table>
+<tr><th>Run</th><th>Settings</th><th>What to check</th></tr>
+<tr><td>JD-1, Run 1</td><td>A = 3, B = 2, opcode pulses</td><td>Same outputs as version A and C in all 16 windows</td></tr>
+<tr><td>JD-2, Run 2</td><td>A = 2, B = 3, opcode pulses</td><td>Same as above; Y3 = 1 only in the divide windows</td></tr>
+<tr><td>VVDD check</td><td>during JD-1 or JD-2</td><td>VVDD<sub>k</sub> ≈ 1 V only while unit k is selected (as in version C)</td></tr>
+<tr><td>JD-3, static</td><td>A = 3, B = 2, AND, all vdc</td><td>Close to version C (1.052 nW), probably a little higher (14 more isolation gates)</td></tr>
+<tr><td>JP-1 … JP-12</td><td>power test, each opcode</td><td>Close to version A's values (for example ADD ≈ 3.17 µW, AND ≈ 0.88 µW)</td></tr>
+</table></div>
+
+<h2>Inside the 3-to-8 decoder (unchanged)</h2>
+<div class="bench"><div class="scroll"><svg class="sch" id="dec" role="img" aria-label="Gate-level 3-to-8 decoder" style="max-width:900px;min-width:700px"></svg></div></div>
+</main>
+
+<script>
+(function(){
+  var S={A1:1,A0:1,B1:1,B0:0}, OP=0, VER='D';
+  var CODES=[0,1,2,3,4,5,6,7,12,13,14,15];
+  var NAMES={0:'ADD',1:'SUB',2:'MUL',3:'DIV',4:'AND',5:'OR',6:'XOR',7:'NOT A',12:'NAND',13:'NOR',14:'XNOR',15:'PASS A'};
+  var UN=['add','sub','mul','div','and','or','xor','not'];
+  var VN={A:'Version A (start from this)',D:'Version D (build this)'};
+  var VSUM={A:'Version A: decoder + isolation cells on all eight units (30 AND2). All units stay on VDD. 258 added transistors.',
+            D:'Version D = version A + a sleep switch on each arithmetic unit: an inverter turns EN_k into ENb_k, and a PMOS header connects VDD to that unit’s own supply VVDD_k. 270 added transistors (258 + 4 NOT + 4 PMOS).'};
+  var TR={A:'258',D:'270'};
+  function bits(i){return i.toString(2).padStart(4,'0');}
+  var s='';
+  function L(x1,y1,x2,y2,n,c){s+='<line class="w'+(c?' '+c:'')+'" data-net="'+n+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';}
+  function P(d,n,extra){s+='<path class="w" data-net="'+n+'" '+(extra||'')+' d="'+d+'"/>';}
+  function D(x,y,n){s+='<circle class="dot" data-net="'+n+'" cx="'+x+'" cy="'+y+'" r="4"/>';}
+  function T(x,y,t,c,a,extra){s+='<text class="'+c+'" x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'" '+(extra||'')+'>'+t+'</text>';}
+  function andShape(x,top,extra,cls){s+='<path class="'+(cls||'g')+'" '+(extra||'')+' d="M'+x+' '+top+' H'+(x+22)+' A18 18 0 0 1 '+(x+22)+' '+(top+36)+' H'+x+' Z"/>';}
+  var R={A1:60,A0:100,B1:140,B0:180},ENX=function(k){return 210+k*10;},IX=300,BX=380,GX=400;
+  var SR={S2:715,S1:732,S0:749},MX=780,MH=144,RX=880,YP=1000;
+  var MT={Y3:150,Y2:620,Y1:1120,Y0:1620},DT=2060,SY={S2:2160,S1:2185,S0:2210,S3:2235},gT=1830,RB=2010;
+  var AT=[130,390,650,910],LT=[1170,1390,1610,1830];
+  var MAP={Y3:[null,null,'mul_P3','div_R1',null,null,null,null],Y2:['add_C','sub_B','mul_P2','div_R0',null,null,null,null],
+    Y1:['add_S1','sub_D1','mul_P1','div_Q1','and1','or1','xor1','not1'],Y0:['add_S0','sub_D0','mul_P0','div_Q0','and0','or0','xor0','not0']};
+  function draw(ver){
+    s='';
+    var slp=ver==='D',src=[];
+    Object.keys(R).forEach(function(n){var x=R[n];T(x,28,n,'pin','middle');s+='<circle class="dot" data-net="'+n+'" cx="'+x+'" cy="44" r="5"/>';L(x,44,x,RB,n);T(x,RB+18,n,'lbl','middle');});
+    function isoGate(u,n,gt){D(R[n],gt+10,n);L(R[n],gt+10,IX,gt+10,n);D(ENX(u),gt+26,'EN'+u);L(ENX(u),gt+26,IX,gt+26,'EN'+u);andShape(IX,gt);return gt+18;}
+    function sleepCell(u,T0){
+      var y=T0-52;
+      D(ENX(u),y,'EN'+u);L(ENX(u),y,330,y,'EN'+u);
+      s+='<path class="gn" d="M330 '+(y-12)+' L356 '+y+' L330 '+(y+12)+' Z"/><circle class="gn" cx="361" cy="'+y+'" r="5"/>';
+      L(366,y,428,y,'ENb'+u);T(397,y-6,'ENb'+u,'newt','middle');
+      s+='<circle class="gn" cx="432" cy="'+y+'" r="4"/><line class="pmosn" x1="437" y1="'+(y-14)+'" x2="437" y2="'+(y+14)+'"/><line class="pmosn" x1="445" y1="'+(y-16)+'" x2="445" y2="'+(y+16)+'"/>';
+      s+='<line class="w hi" x1="410" y1="'+(T0-78)+'" x2="480" y2="'+(T0-78)+'"/>';T(486,T0-74,'VDD','pl');
+      s+='<line class="w hi" x1="445" y1="'+(T0-78)+'" x2="445" y2="'+(y-16)+'"/>';
+      L(445,y+16,445,T0-2,'VVDD'+u);T(452,T0-23,'VVDD'+u+' → unit VDD pin','newt');
+      T(452,y+4,'PM'+u+' (new)','newt');s+='<text class="pl" data-pm="'+u+'" x="452" y="'+(y+18)+'">off</text>';
+      T(318,y+26,'NEN'+u,'newt','middle');
+    }
+    [['2-bit adder',[['add_C','COUT'],['add_S1','S1'],['add_S0','S0']]],['2-bit subtractor',[['sub_B','BOUT'],['sub_D1','D1'],['sub_D0','D0']]],['MULTIPLIER',[['mul_P3','P3'],['mul_P2','P2'],['mul_P1','P1'],['mul_P0','P0']]],['DIVIDER',[['div_R1','R1'],['div_R0','R0'],['div_Q1','Q1'],['div_Q0','Q0']]]].forEach(function(e,u){
+      var nm=e[0],outs=e[1],T0=AT[u];
+      T(IX,T0-12,'EN'+u,'inst');
+      T(BX,T0-12,nm,'inst');
+      s+='<rect class="g blk" data-op="'+u+'" data-u="'+u+'" x="'+BX+'" y="'+(T0-2)+'" width="120" height="172" rx="6"/>';
+      ['A1','A0','B1','B0'].forEach(function(n,i){var cy=T0+18+i*44;isoGate(u,n,T0+i*44);L(IX+40,cy,BX,cy,'u'+u+'_'+n);T(BX+6,cy+4,n,'pl');});
+      L(ENX(u),slp?T0-52:T0+26,ENX(u),DT,'EN'+u);
+      if(slp){sleepCell(u,T0);}
+      outs.forEach(function(o,j){var y=outs.length===4?T0+18+j*44:T0+40+j*44;T(BX+114,y+4,o[1],'pl','end');src.push({net:o[0],x:BX+120,y:y});});
+    });
+    function logicGate(kind,u,top,net){
+      var x=GX,cy=top+18,ox;
+      if(kind==='AND'){andShape(x,top,'data-op="'+u+'"','g blk');ox=x+40;}
+      else if(kind==='NOT'){s+='<path class="g blk" data-op="'+u+'" d="M'+x+' '+(top+4)+' L'+(x+28)+' '+cy+' L'+x+' '+(top+32)+' Z"/><circle class="g" cx="'+(x+33)+'" cy="'+cy+'" r="5"/>';ox=x+38;}
+      else{var bx=kind==='XOR'?x+7:x;
+        if(kind==='XOR')s+='<path class="gl" d="M'+x+' '+top+' Q'+(x+10)+' '+cy+' '+x+' '+(top+36)+'"/>';
+        s+='<path class="g blk" data-op="'+u+'" d="M'+bx+' '+top+' Q'+(bx+10)+' '+cy+' '+bx+' '+(top+36)+' Q'+(bx+28)+' '+(top+36)+' '+(bx+48)+' '+cy+' Q'+(bx+28)+' '+top+' '+bx+' '+top+' Z"/>';ox=bx+48;}
+      src.push({net:net,x:ox,y:cy});
+    }
+    function xin(kind,top,y){if(kind==='OR'||kind==='XOR'){var t=(y-top)/36;return GX+2*t*(1-t)*10;}return GX;}
+    ['AND','OR','XOR','NOT'].forEach(function(kind,k){
+      var u=k+4,T0=LT[k],nm=UN[u];
+      T(IX,T0-12,'EN'+u,'inst');
+      T(GX-12,T0-12,kind==='NOT'?'NOT A':'2-bit '+kind,'inst');
+      if(kind==='NOT'){
+        ['A1','A0'].forEach(function(n,i){var gt=T0+i*44;var cy=isoGate(u,n,gt);L(IX+40,cy,GX,cy,'u'+u+'_'+n);logicGate('NOT',u,gt,nm+(i?'0':'1'));});
+        L(ENX(u),T0+26,ENX(u),DT,'EN'+u);return;
+      }
+      s+='<rect class="grp" x="'+(GX-12)+'" y="'+(T0+12)+'" width="88" height="148" rx="8"/>';
+      var ins=['A1','B1','A0','B0'],tops=[T0+22,T0+22,T0+110,T0+110],tin=[10,26,10,26],jog=[360,370,360,370];
+      ins.forEach(function(n,i){var y=tops[i]+tin[i];var cy=isoGate(u,n,T0+i*44);P('M'+(IX+40)+' '+cy+' H'+jog[i]+' V'+y+' H'+xin(kind,tops[i],y),'u'+u+'_'+n);});
+      logicGate(kind,u,T0+22,nm+'1');logicGate(kind,u,T0+110,nm+'0');
+      L(ENX(u),T0+26,ENX(u),DT,'EN'+u);
+    });
+    s+='<rect class="g" x="200" y="'+DT+'" width="130" height="60" rx="6"/>';
+    for(var k=0;k<8;k++)T(ENX(k),DT+14,k,'idx','middle');
+    T(265,DT+36,'3-to-8','gt','middle');T(265,DT+52,'decoder','gt','middle');
+    [['S2',225],['S1',265],['S0',305]].forEach(function(e){D(e[1],SY[e[0]],'op_'+e[0]);L(e[1],SY[e[0]],e[1],DT+60,'op_'+e[0]);});
+    var tgt={};
+    Object.keys(MAP).forEach(function(Y){MAP[Y].forEach(function(n,i){if(n)tgt[n]={i:i,y:MT[Y]+16+i*16};});});
+    src.sort(function(a,b){return a.y-b.y;}).forEach(function(o,k){var t=tgt[o.net],cx=530+k*8;
+      s+='<path class="w" data-net="'+o.net+'" data-op="'+t.i+'" d="M'+o.x+' '+o.y+' H'+cx+' V'+t.y+' H'+MX+'"/>';});
+    ['S2','S1','S0','S3'].forEach(function(n){s+='<circle class="dot" data-net="op_'+n+'" cx="40" cy="'+SY[n]+'" r="5"/>';T(30,SY[n]+5,n,'lbl','end');});
+    [['S2',12],['S1',22],['S0',32]].forEach(function(e){P('M40 '+SY[e[0]]+' H'+SR[e[0]]+' V'+(MT.Y3+MH+e[1]),'op_'+e[0]);});
+    Object.keys(MAP).forEach(function(Y){
+      var top=MT[Y],cy=top+MH/2;
+      MAP[Y].forEach(function(n,i){var y=top+16+i*16;if(!n){L(768,y,MX,y,'gnd');T(764,y+4,'0','pl','end');}});
+      s+='<path class="g" d="M'+MX+' '+top+' L'+(MX+60)+' '+(top+24)+' L'+(MX+60)+' '+(top+MH-24)+' L'+MX+' '+(top+MH)+' Z"/>';
+      MAP[Y].forEach(function(n,i){var y=top+16+i*16;T(MX+5,y+4,i,'idx','start','data-idx="'+i+'"');});
+      T(MX+34,cy+5,'MUX','gt','middle');T(MX,top-8,Y+' mux, 8:1','inst');
+      [['S2',12,792],['S1',22,810],['S0',32,828]].forEach(function(e){var yb=top+MH+e[1],ye=top+MH-(e[2]-MX)*0.4;D(SR[e[0]],yb,'op_'+e[0]);P('M'+SR[e[0]]+' '+yb+' H'+e[2]+' V'+ye,'op_'+e[0]);});
+      if(Y==='Y1'||Y==='Y0'){
+        var xt=cy-10,x=895,bx=902,off=function(y){var t=(y-xt)/36;return x+2*t*(1-t)*10;};
+        L(MX+60,cy,off(cy),cy,'m_'+Y);
+        s+='<path class="gl" d="M'+x+' '+xt+' Q'+(x+10)+' '+(xt+18)+' '+x+' '+(xt+36)+'"/><path class="g" d="M'+bx+' '+xt+' Q'+(bx+10)+' '+(xt+18)+' '+bx+' '+(xt+36)+' Q'+(bx+28)+' '+(xt+36)+' '+(bx+48)+' '+(xt+18)+' Q'+(bx+28)+' '+xt+' '+bx+' '+xt+' Z"/>';
+        T(bx,xt-8,'XOR','inst');L(RX,cy+16,off(cy+16),cy+16,'INV');L(bx+48,cy+8,YP,cy+8,Y);
+        s+='<circle class="dot" data-net="'+Y+'" cx="'+YP+'" cy="'+(cy+8)+'" r="5"/>';T(YP+14,cy+14,Y,'pin');s+='<text class="val" data-net="'+Y+'" data-val="'+Y+'" x="'+(YP+50)+'" y="'+(cy+14)+'">0</text>';
+      }else{
+        L(MX+60,cy,YP,cy,Y);s+='<circle class="dot" data-net="'+Y+'" cx="'+YP+'" cy="'+cy+'" r="5"/>';T(YP+14,cy+6,Y,'pin');s+='<text class="val" data-net="'+Y+'" data-val="'+Y+'" x="'+(YP+50)+'" y="'+(cy+6)+'">0</text>';
+      }
+    });
+    andShape(830,gT);T(830,gT-8,'INV = S3·S2','inst');
+    D(SR.S2,gT+10,'op_S2');L(SR.S2,gT+10,830,gT+10,'op_S2');
+    P('M40 '+SY.S3+' H810 V'+(gT+26)+' H830','op_S3');
+    P('M870 '+(gT+18)+' H'+RX+' V'+(MT.Y1+MH/2+16),'INV');D(RX,MT.Y0+MH/2+16,'INV');
+    var svg=document.getElementById('sch');svg.setAttribute('viewBox','0 0 1100 2265');svg.innerHTML=s;
+  }
+  function drawDec(){
+    s='';
+    var DR={op_S2:60,d_S2n:115,op_S1:190,d_S1n:245,op_S0:320,d_S0n:375};
+    [['S2',760],['S1',320],['S0',320]].forEach(function(e){var v=e[0],bot=e[1],x=DR['op_'+v],xn=DR['d_'+v+'n'];
+      T(x,28,v,'pin','middle');s+='<circle class="dot" data-net="op_'+v+'" cx="'+x+'" cy="44" r="5"/>';
+      L(x,44,x,bot,'op_'+v);D(x,66,'op_'+v);L(x,66,xn,66,'op_'+v);L(xn,66,xn,80,'op_'+v);
+      s+='<path class="g" d="M'+(xn-13)+' 80 L'+(xn+13)+' 80 L'+xn+' 104 Z"/><circle class="g" cx="'+xn+'" cy="110" r="5"/>';
+      L(xn,115,xn,bot,'d_'+v+'n');T(xn+18,96,'NOT','inst');T(xn,bot+18,v+'′','lbl','middle');T(x,bot+18,v,'lbl','middle');});
+    var LG=[['d_S1n','d_S0n'],['d_S1n','op_S0'],['op_S1','d_S0n'],['op_S1','op_S0']],LX=function(j){return 520+j*15;};
+    LG.forEach(function(ins,j){var top=140+j*50,cy=top+18;
+      ins.forEach(function(n,i){var y=top+10+i*16;D(DR[n],y,n);L(DR[n],y,450,y,n);});
+      andShape(450,top);T(450,top-6,'L'+j,'inst');
+      P('M490 '+cy+' H'+LX(j)+' V'+(360+(j+4)*50+10),'d_L'+j);});
+    for(var k=0;k<8;k++){var top=360+k*50,j=k&3,sn=k<4?'d_S2n':'op_S2';
+      D(LX(j),top+10,'d_L'+j);L(LX(j),top+10,620,top+10,'d_L'+j);
+      D(DR[sn],top+26,sn);L(DR[sn],top+26,620,top+26,sn);
+      andShape(620,top);
+      L(660,top+18,740,top+18,'EN'+k);s+='<circle class="dot" data-net="EN'+k+'" cx="740" cy="'+(top+18)+'" r="5"/>';
+      T(752,top+24,'EN'+k,'pin');T(810,top+24,'L'+j+'·'+(k<4?'S2′':'S2'),'eq');}
+    var d=document.getElementById('dec');d.setAttribute('viewBox','0 0 900 790');d.innerHTML=s;
+  }
+  // logic: same gate equations as the verified 2-bit units
+  function ev(v,code){
+    var b=code&7,inv=(code>>3)&(code>>2)&1,n={},k;
+    for(k in v)n[k]=v[k];
+    n.gnd=0;n.INV=inv;
+    n.op_S3=code>>3&1;n.op_S2=code>>2&1;n.op_S1=code>>1&1;n.op_S0=code&1;
+    n.d_S2n=1-n.op_S2;n.d_S1n=1-n.op_S1;n.d_S0n=1-n.op_S0;
+    for(var j=0;j<4;j++)n['d_L'+j]=((j>>1)?n.op_S1:n.d_S1n)&((j&1)?n.op_S0:n.d_S0n);
+    for(k=0;k<8;k++)n['EN'+k]=k===b?1:0;
+    for(k=0;k<4;k++){n['ENb'+k]=1-n['EN'+k];n['VVDD'+k]=n['EN'+k];}
+    for(var u=0;u<8;u++){
+      var g={};
+      ['A1','A0','B1','B0'].forEach(function(q){g[q]=u===b?v[q]:0;n['u'+u+'_'+q]=g[q];});
+      var A=g.A1*2+g.A0,B=g.B1*2+g.B0,o={};
+      if(u===0){var t=A+B;o={add_C:t>>2&1,add_S1:t>>1&1,add_S0:t&1};}
+      if(u===1){var d=A-B;o={sub_B:d<0?1:0,sub_D1:((d+4)%4)>>1,sub_D0:((d+4)%4)&1};}
+      if(u===2){var x=g.A1&g.B0,z=g.A0&g.B1,c=x&z,q=g.A1&g.B1;o={mul_P3:q&c,mul_P2:q^c,mul_P1:x^z,mul_P0:g.A0&g.B0};}
+      if(u===3){var nb1=1-g.B1,nb0=1-g.B0,na0=1-g.A0,na1=1-g.A1;o={div_Q1:g.A1&nb1,div_Q0:(g.A0&nb1)|(g.A1&nb0)|(g.A1&g.A0),div_R1:(g.A1&na0)&(g.B1&g.B0),div_R0:(g.A0&nb0)|((na1&g.A0)&g.B1)};}
+      var f={4:function(a,c){return a&c;},5:function(a,c){return a|c;},6:function(a,c){return a^c;},7:function(a){return 1-a;}}[u];
+      if(f){o[UN[u]+'1']=f(g.A1,g.B1);o[UN[u]+'0']=f(g.A0,g.B0);}
+      for(k in o)n[k]=o[k];
+    }
+    Object.keys(MAP).forEach(function(Y){var m=MAP[Y][b];n['m_'+Y]=m?n[m]:0;});
+    n.Y3=n.m_Y3;n.Y2=n.m_Y2;n.Y1=n.m_Y1^inv;n.Y0=n.m_Y0^inv;
+    return n;
+  }
+  // connection table
+  var units=['2-bit adder','2-bit subtractor','MULTIPLIER','DIVIDER'],rows='';
+  for(var k=0;k<4;k++){
+    rows+='<tr class="new"><td>NEN'+k+'</td><td>NOT</td><td>IN</td><td>EN'+k+' (decoder output, already used by ISO'+k+')</td></tr>';
+    rows+='<tr class="new"><td></td><td></td><td>OUT</td><td>ENb'+k+' (new wire)</td></tr>';
+    rows+='<tr class="new"><td>PM'+k+'</td><td>pmos1v</td><td>G</td><td>ENb'+k+'</td></tr>';
+    rows+='<tr class="new"><td></td><td></td><td>S, B</td><td>VDD</td></tr>';
+    rows+='<tr class="new"><td></td><td></td><td>D</td><td>VVDD'+k+' (new wire)</td></tr>';
+    rows+='<tr><td>'+units[k]+'</td><td>existing unit</td><td>VDD pin</td><td><b>VVDD'+k+'</b> (was VDD)</td></tr>';
+  }
+  document.getElementById('ctab').innerHTML=rows;
+  // UI
+  var sw=document.getElementById('sws');
+  Object.keys(S).forEach(function(q){var b=document.createElement('button');b.className='sw';b.type='button';b.dataset.k=q;b.innerHTML=q+' <b>0</b>';b.onclick=function(){S[q]^=1;render();};sw.appendChild(b);});
+  var ops=document.getElementById('ops');
+  CODES.forEach(function(c){var b=document.createElement('button');b.className='op';b.type='button';b.setAttribute('role','radio');b.dataset.code=c;b.textContent=bits(c)+' '+NAMES[c];b.onclick=function(){OP=c;render();};ops.appendChild(b);});
+  var vs=document.getElementById('vsel');
+  Object.keys(VN).forEach(function(k){var b=document.createElement('button');b.className='tab';b.type='button';b.setAttribute('role','tab');b.dataset.v=k;b.textContent=VN[k];b.onclick=function(){VER=k;setVer();};vs.appendChild(b);});
+  function render(){
+    var n=ev(S,OP),b=OP&7,A=S.A1*2+S.A0,B=S.B1*2+S.B0,svg=document.getElementById('sch');
+    svg.querySelectorAll('[data-net]').forEach(function(el){el.classList.toggle('hi',!!n[el.dataset.net]);});
+    svg.querySelectorAll('path.w[data-op]').forEach(function(el){el.classList.toggle('dim',+el.dataset.op!==b);});
+    svg.querySelectorAll('.blk').forEach(function(el){el.classList.toggle('active',+el.dataset.op===b);});
+    svg.querySelectorAll('rect.blk[data-u]').forEach(function(el){el.classList.toggle('asleep',VER==='D'&&+el.dataset.u!==b);});
+    svg.querySelectorAll('[data-pm]').forEach(function(el){el.textContent=+el.dataset.pm===b?'on':'off';});
+    svg.querySelectorAll('[data-idx]').forEach(function(el){el.classList.toggle('on',+el.dataset.idx===b);});
+    svg.querySelectorAll('[data-val]').forEach(function(el){el.textContent=n[el.dataset.val];});
+    document.querySelectorAll('.sw').forEach(function(x){var q=x.dataset.k;x.setAttribute('aria-pressed',S[q]?'true':'false');x.querySelector('b').textContent=S[q];});
+    document.querySelectorAll('.op').forEach(function(x){x.setAttribute('aria-checked',+x.dataset.code===OP?'true':'false');});
+    var r2=''+n.Y1+n.Y0,msg;
+    switch(OP){case 0:msg=A+' + '+B+' = '+(A+B);break;case 1:msg=A+' − '+B+' = '+(A-B)+(A<B?' (borrow)':'');break;case 2:msg=A+' × '+B+' = '+A*B;break;
+      case 3:msg=B?A+' ÷ '+B+' = '+Math.floor(A/B)+' r '+(A%B):'divide by zero, ignore Y';break;default:msg=NAMES[OP]+' result '+r2;}
+    document.getElementById('readout').innerHTML=VN[VER].split(' (')[0]+', opcode <strong>'+bits(OP)+'</strong> ('+NAMES[OP]+'): '+msg+'. Y3 Y2 Y1 Y0 = <strong>'+n.Y3+n.Y2+n.Y1+n.Y0+'</strong>';
+    var un=['ADD','SUB','MUL','DIV','AND','OR','XOR','NOT'];
+    document.getElementById('pw').textContent=VER==='D'?(b<4?'4 logic + '+un[b]:'4 logic only'):'all 8';
+    document.getElementById('iso').textContent='7 of 8';
+    document.getElementById('tr').textContent=TR[VER];
+  }
+  function setVer(){
+    draw(VER);
+    document.getElementById('vsum').textContent=VSUM[VER];
+    document.querySelectorAll('#vsel .tab').forEach(function(x){x.setAttribute('aria-selected',x.dataset.v===VER?'true':'false');});
+    render();
+  }
+  drawDec();setVer();
+})();
+</script>

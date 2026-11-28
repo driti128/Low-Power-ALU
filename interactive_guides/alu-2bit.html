@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Low-power 2-bit ALU simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F8F4; --grid:#E2E7DF; --ink:#1E2A3A; --muted:#5A6676;
+  --wire:#7A8796; --hi:#E8590C; --gate:#FFFFFF; --panel:#FFFFFF; --line:#D5DBD2;
+  --accent:#0E6E6D; --row:#FFF1E6;
+  --sans:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4;
+    --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+    --accent:#4FC2C0; --row:#3A2414; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4;
+  --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+  --accent:#4FC2C0; --row:#3A2414; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0; font-family:var(--sans); color:var(--ink); background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px; line-height:1.55; font-size:17px;
+}
+main{max-width:1240px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 10px;letter-spacing:-0.01em}
+h2{font-size:22px;margin:40px 0 12px}
+p{max-width:72ch;margin:0 0 12px}
+code,.mono{font-family:var(--mono);font-size:0.92em}
+.lede{color:var(--muted)}
+.bench{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:22px;
+}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:14px}
+.sw{
+  font:600 16px var(--mono);display:inline-flex;align-items:center;gap:10px;
+  padding:8px 14px;border-radius:999px;border:2px solid var(--wire);background:transparent;color:var(--ink);cursor:pointer;
+}
+.sw b{display:inline-block;min-width:1ch;color:var(--wire)}
+.sw[aria-pressed="true"]{border-color:var(--hi)}
+.sw[aria-pressed="true"] b{color:var(--hi)}
+.sw:focus-visible,.tt tr:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.readout{font-size:16px;color:var(--muted)}
+.readout strong{color:var(--ink);font-family:var(--mono)}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--muted);margin-top:10px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+svg.sch{display:block;width:100%;max-width:980px;min-width:760px;height:auto;margin:0 auto}
+.w{stroke:var(--wire);stroke-width:2;fill:none;stroke-linecap:round}
+.w.hi{stroke:var(--hi);stroke-width:2.6}
+.dot{fill:var(--wire)} .dot.hi{fill:var(--hi)}
+.g{fill:var(--gate);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.gt{font:700 13px var(--sans);fill:var(--muted)}
+.inst{font:600 13px var(--mono);fill:var(--accent)}
+.lbl{font:600 13px var(--mono);fill:var(--ink)}
+.pin{font:700 18px var(--mono);fill:var(--ink)}
+.eq{font:400 13px var(--mono);fill:var(--muted)}
+.val{font:700 18px var(--mono);fill:var(--wire)} .val.hi{fill:var(--hi)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 6px;font-size:17px;font-family:var(--mono)}
+.card p{font-size:15px;margin:0 0 6px;color:var(--muted)}
+.card .eqn{font-family:var(--mono);font-size:16px;color:var(--ink);margin-bottom:8px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table.tt{border-collapse:collapse;width:100%;min-width:560px;font-family:var(--mono);font-size:15px}
+.tt th,.tt td{padding:7px 12px;text-align:center;border-bottom:1px solid var(--line)}
+.tt th{font-family:var(--sans);font-size:14px;color:var(--muted);font-weight:700}
+.tt tr.sel td{background:var(--row)}
+.tt tbody tr{cursor:pointer}
+.tt td.na{color:var(--muted);font-family:var(--sans);font-size:14px}
+.tt .sep{border-left:2px solid var(--line)}
+ol.steps{max-width:72ch;padding-left:22px}
+ol.steps li{margin-bottom:8px}
+.w.dim{opacity:.16}
+.g.blk.active{stroke:var(--accent);stroke-width:3.5}
+.gl{fill:none;stroke:var(--ink);stroke-width:2}
+.bus{stroke:var(--accent);stroke-width:3.5;fill:none}
+.bdot{fill:var(--accent)}
+.pl{font:600 11px var(--mono);fill:var(--ink)}
+.idx{font:600 11px var(--mono);fill:var(--muted)} .idx.on{fill:var(--accent)}
+.grp{fill:none;stroke:var(--wire);stroke-width:1;stroke-dasharray:5 4}
+.ops{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.op{font:600 14px var(--mono);padding:7px 12px;border-radius:8px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.op[aria-checked="true"]{border-color:var(--accent);color:var(--accent)}
+.op:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lab{font-size:14px;color:var(--muted);margin:0 0 4px}
+.readout{font-size:16px;color:var(--muted);margin-bottom:10px}
+.iso{fill:var(--accent);stroke:none}
+svg.sch.lp .bridge{display:none}
+svg.sch:not(.lp) .lpo{display:none}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:6px 0 14px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat .k{font-size:14px;color:var(--muted)} .stat .v{font:700 22px var(--mono)}
+.btn{font:600 14px var(--sans);padding:8px 14px;border-radius:8px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.callout{border-left:4px solid var(--accent);padding:8px 14px;background:var(--panel);max-width:72ch;margin:12px 0}
+.w.en{stroke-width:1.6}
+</style>
+</head>
+<body>
+<main>
+<h1>Low-power 2-bit ALU simulator</h1>
+<p class="lede">Twelve operations with just four 8-to-1 multiplexers. The trick is an invert bit: S3 flips the logic results, so AND becomes NAND, OR becomes NOR, XOR becomes XNOR and NOT A becomes A. Switch between the normal ALU and the low-power ALU, where operand isolation blocks the inputs of every circuit except the selected one.</p>
+
+<section class="bench" aria-label="Interactive ALU schematic">
+  <p class="lab">Inputs</p>
+  <div class="controls">
+    <button class="sw" data-in="A1" aria-pressed="false">A1 <b>0</b></button>
+    <button class="sw" data-in="A0" aria-pressed="false">A0 <b>0</b></button>
+    <button class="sw" data-in="B1" aria-pressed="false">B1 <b>0</b></button>
+    <button class="sw" data-in="B0" aria-pressed="false">B0 <b>0</b></button>
+    <button class="sw" id="lp" aria-pressed="false">Low-power mode <b>off</b></button>
+  </div>
+  <p class="lab">Opcode S3S2S1S0</p>
+  <div class="ops" role="radiogroup" aria-label="Opcode" id="ops"></div>
+  <div class="readout" id="readout"></div>
+  <div class="panel">
+    <div class="stat"><div class="k">Switching events, normal ALU</div><div class="v" id="cn">0</div></div>
+    <div class="stat"><div class="k">Switching events, low-power ALU</div><div class="v" id="cl">0</div></div>
+    <div class="stat"><div class="k">Reduction</div><div class="v" id="cr">–</div></div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="rand">Run 200 random input changes</button>
+    <button class="btn" id="reset">Reset counts</button>
+  </div>
+  <p class="lab" style="max-width:72ch">The counters track how many wires inside the circuits flip between 0 and 1 as you change inputs, in both versions at once. Each flip charges or discharges a capacitance, which is where dynamic power goes. It’s a guide to the idea, not a power measurement; real numbers come from Virtuoso.</p>
+  <div class="scroll"><svg class="sch" id="sch" role="img" aria-label="Schematic of the 2-bit ALU"></svg></div>
+  <div class="key">
+    <span><svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" class="w hi"/></svg>Wire at logic 1</span>
+    <span><svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" class="w"/></svg>Wire at logic 0</span>
+    <span>S2, S1 and S0 are three separate wires, and each mux gets all three</span>
+    <span><svg width="12" height="16"><rect x="2" y="1" width="8" height="14" class="iso"/></svg>Isolation gates (low-power mode)</span>
+  </div>
+</section>
+
+<h2>Opcode table</h2>
+<div class="tablewrap"><table class="tt">
+<thead><tr><th>S3S2S1S0</th><th>Operation</th><th>Y3</th><th>Y2</th><th>Y1</th><th>Y0</th></tr></thead>
+<tbody>
+<tr><td>0000</td><td>A + B</td><td>0</td><td>Cout</td><td>S1</td><td>S0</td></tr>
+<tr><td>0001</td><td>A − B</td><td>0</td><td>Borrow</td><td>D1</td><td>D0</td></tr>
+<tr><td>0010</td><td>A × B</td><td>P3</td><td>P2</td><td>P1</td><td>P0</td></tr>
+<tr><td>0011</td><td>A ÷ B</td><td>R1</td><td>R0</td><td>Q1</td><td>Q0</td></tr>
+<tr><td>0100</td><td>A AND B</td><td>0</td><td>0</td><td>A1·B1</td><td>A0·B0</td></tr>
+<tr><td>0101</td><td>A OR B</td><td>0</td><td>0</td><td>A1+B1</td><td>A0+B0</td></tr>
+<tr><td>0110</td><td>A XOR B</td><td>0</td><td>0</td><td>A1⊕B1</td><td>A0⊕B0</td></tr>
+<tr><td>0111</td><td>NOT A</td><td>0</td><td>0</td><td>A1′</td><td>A0′</td></tr>
+<tr><td>1000–1011</td><td>Same as 0000–0011 (S3 is ignored for arithmetic)</td><td colspan="4">–</td></tr>
+<tr><td>1100</td><td>A NAND B</td><td>0</td><td>0</td><td>(A1·B1)′</td><td>(A0·B0)′</td></tr>
+<tr><td>1101</td><td>A NOR B</td><td>0</td><td>0</td><td>(A1+B1)′</td><td>(A0+B0)′</td></tr>
+<tr><td>1110</td><td>A XNOR B</td><td>0</td><td>0</td><td>(A1⊕B1)′</td><td>(A0⊕B0)′</td></tr>
+<tr><td>1111</td><td>A (pass through)</td><td>0</td><td>0</td><td>A1</td><td>A0</td></tr>
+</tbody></table></div>
+
+<h2>How the invert bit works</h2>
+<p>NAND, NOR and XNOR are just AND, OR and XOR with the answer flipped. So instead of giving them their own mux inputs, the S2S1S0 bits choose one of eight base operations, and S3 decides whether to flip the logic result:</p>
+<ol class="steps">
+  <li>INV = S3 · S2, made with one AND2 gate. S2 = 1 only for the logic operations, so arithmetic results are never flipped.</li>
+  <li>Y1 = mux output ⊕ INV and Y0 = mux output ⊕ INV, using two XOR gates. An XOR with 0 passes a signal unchanged; an XOR with 1 inverts it.</li>
+  <li>Y3 and Y2 come straight from their muxes. Logic operations put 0 on those bits, and they must stay 0, so they don’t get an XOR.</li>
+</ol>
+<p>This is the same approach real ALUs use, and it removes six gates (the NAND, NOR and XNOR pairs) from the design while still giving you all those operations. The whole selection stage is four 8-to-1 muxes, one AND2 and two XOR gates. As a bonus, 1111 gives you a free “pass A” operation.</p>
+
+<h2>Why the normal ALU uses more power</h2>
+<p>Dynamic power in CMOS is roughly P = α·C·V²·f, where α is how often nodes switch. In the normal ALU, A and B go to all eight circuits, so one input change makes all of them switch, even though the muxes discard seven of the results. That wasted switching is your baseline’s extra power, and it comes from the design itself.</p>
+
+<h2>Main technique: operand isolation</h2>
+<p>Put AND gates in front of each circuit’s inputs, enabled only when that circuit is selected, so the other circuits’ inputs stay at 0 and nothing inside them switches.</p>
+<ol class="steps">
+  <li>Build a 3-to-8 decoder on S2S1S0: a 2-to-4 decoder on S1S0 (two NOT, four AND2) gives L0 to L3, then EN0 to EN3 = L<i>k</i>·S2′ and EN4 to EN7 = L<i>k</i>·S2. That’s 3 NOT and 12 AND2 in total.</li>
+  <li>For each arithmetic circuit, add four AND2 gates: A1·EN, A0·EN, B1·EN, B0·EN, and feed the gated signals into the circuit.</li>
+  <li>Do the same for each logic operation (two AND2 gates for NOT A, four for the others).</li>
+</ol>
+<div class="callout"><p style="margin:0">The isolation gates use power themselves. The big savings come from the multiplier, divider, adder and subtractor. Each logic operation is only one gate per bit, so isolating it can cost almost as much as it saves. Try isolating every unit, then only the four arithmetic circuits (EN0 to EN3), and report which gives lower total power.</p></div>
+
+<h2>Optional second technique: power gating</h2>
+<p>Operand isolation reduces dynamic power. To also cut static (leakage) power, add a PMOS sleep transistor between VDD and each arithmetic circuit, switched on by that circuit’s EN signal (inverted, since PMOS turns on with a 0 at its gate). Use a high-threshold device if your PDK has one. Report the small wake-up delay and the slight supply drop across the sleep transistor as trade-offs.</p>
+
+<h2>Measuring and comparing in Virtuoso</h2>
+<ol class="steps">
+  <li>Use one testbench for both designs: the same VDD, the same load capacitor on every output (for example 10 fF), the same input waveforms and the same simulation time.</li>
+  <li>Run two test cases: one with a fixed opcode while A and B toggle (the biggest saving), and one where the opcode also changes (shows the overhead of the isolation gates).</li>
+  <li>For average power, plot the current through the VDD source, average it over the run with the ADE calculator’s average function, and multiply by VDD. Use the magnitude, since current flowing out of the source usually shows as negative.</li>
+  <li>For static power, hold all inputs steady and measure the VDD current after everything settles.</li>
+  <li>Measure the worst-case delay from an input change to the Y outputs.</li>
+</ol>
+<p>Report average power, peak power, static power, worst-case delay, power-delay product and transistor count for both designs side by side.</p>
+
+<h2>Building the 8-to-1 mux from 2-input gates</h2>
+<p>A 2-to-1 mux is Y = I0·S′ + I1·S: one NOT, two AND2 and one OR2.</p>
+<div class="bench"><div class="scroll"><svg class="sch" id="mux2" viewBox="0 0 680 230" role="img" aria-label="Gate-level 2-to-1 multiplexer" style="min-width:560px;max-width:720px"></svg></div></div>
+<p style="margin-top:14px">An 8-to-1 mux is a tree of seven 2-to-1 muxes: four controlled by S0, two by S1 and one by S2. You need four of them, one per output bit, all sharing S2, S1 and S0. Unused inputs on the Y3 and Y2 muxes are tied to <code>gnd!</code>.</p>
+</main>
+<script>
+(function(){
+  const S={A1:1,A0:1,B1:1,B0:0}; let OP=0, LP=false;
+  const CODES=[0,1,2,3,4,5,6,7,12,13,14,15];
+  const NAMES={0:'ADD',1:'SUB',2:'MUL',3:'DIV',4:'AND',5:'OR',6:'XOR',7:'NOT',12:'NAND',13:'NOR',14:'XNOR',15:'PASS A'};
+  const UN=['add','sub','mul','div','and','or','xor','not'];
+  const bits=i=>i.toString(2).padStart(4,'0');
+  let s='';
+  const L=(x1,y1,x2,y2,n,c)=>{s+=`<line class="w${c?' '+c:''}" data-net="${n}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`};
+  const D=(x,y,n)=>{s+=`<circle class="dot" data-net="${n}" cx="${x}" cy="${y}" r="4"/>`};
+  const T=(x,y,t,c,a,extra)=>{s+=`<text class="${c}" x="${x}" y="${y}" text-anchor="${a||'start'}" ${extra||''}>${t}</text>`};
+  const R={A1:60,A0:100,B1:140,B0:180}, BOT=1190, MX=640, IX=212, SR={S2:575,S1:592,S0:609};
+  const src=[];
+  Object.keys(R).forEach(n=>{const x=R[n];T(x,28,n,'pin','middle');s+=`<circle class="dot" data-net="${n}" cx="${x}" cy="44" r="5"/>`;L(x,44,x,BOT,n);T(x,BOT+18,n,'lbl','middle');});
+  function inWire(u,n,y,xe){D(R[n],y,n);L(R[n],y,IX,y,n);L(IX,y,IX+12,y,n,'bridge');L(IX+12,y,xe,y,`u${u}_${n}`);}
+  function iso(u,y1,y2,ly){s+=`<rect class="iso lpo" x="${IX}" y="${y1}" width="12" height="${y2-y1}" rx="2"/>`;T(IX+6,ly,'EN'+u,'pl lpo','middle');}
+  function block(op,name,top,outs){
+    s+=`<rect class="g blk" data-op="${op}" x="240" y="${top}" width="120" height="100" rx="6"/>`;
+    ['A1','A0','B1','B0'].forEach((n,i)=>{const y=top+20+i*20;inWire(op,n,y,240);T(246,y+4,n,'pl');});
+    iso(op,top+10,top+90,top+106);
+    const y0=outs.length===4?top+20:top+30;
+    outs.forEach((o,i)=>{const y=y0+i*20;T(354,y+4,o[1],'pl','end');src.push({net:o[0],x:360,y});});
+    T(240,top-8,name,'inst');
+  }
+  block(0,'2-bit adder',80,[['add_C','Cout'],['add_S1','S1'],['add_S0','S0']]);
+  block(1,'2-bit subtractor',220,[['sub_B','Bout'],['sub_D1','D1'],['sub_D0','D0']]);
+  block(2,'2-bit multiplier',360,[['mul_P3','P3'],['mul_P2','P2'],['mul_P1','P1'],['mul_P0','P0']]);
+  block(3,'2-bit divider',500,[['div_R1','R1'],['div_R0','R0'],['div_Q1','Q1'],['div_Q0','Q0']]);
+  function gate(kind,op,top,ins,net){
+    const x=260,cy=top+18,ys=ins.length===2?[top+10,top+26]:[cy];
+    ins.forEach((n,i)=>{const y=ys[i];let xe=x;
+      if(kind==='OR'||kind==='XOR'){const t=(y-top)/36;xe=x+2*t*(1-t)*10;}
+      inWire(op,n,y,xe);});
+    let ox;
+    if(kind==='AND'){s+=`<path class="g blk" data-op="${op}" d="M${x} ${top} H${x+22} A18 18 0 0 1 ${x+22} ${top+36} H${x} Z"/>`;ox=x+40;}
+    else if(kind==='NOT'){s+=`<path class="g blk" data-op="${op}" d="M${x} ${top+4} L${x+28} ${cy} L${x} ${top+32} Z"/><circle class="g" cx="${x+33}" cy="${cy}" r="5"/>`;ox=x+38;}
+    else{const bx=kind==='XOR'?x+7:x;
+      if(kind==='XOR')s+=`<path class="gl" d="M${x} ${top} Q${x+10} ${cy} ${x} ${top+36}"/>`;
+      s+=`<path class="g blk" data-op="${op}" d="M${bx} ${top} Q${bx+10} ${cy} ${bx} ${top+36} Q${bx+28} ${top+36} ${bx+48} ${cy} Q${bx+28} ${top} ${bx} ${top} Z"/>`;ox=bx+48;}
+    src.push({net,x:ox,y:cy});
+  }
+  [[4,'AND'],[5,'OR'],[6,'XOR'],[7,'NOT']].forEach(([op,type],k)=>{
+    const top=650+k*140,nm=type.toLowerCase();
+    s+=`<rect class="grp" x="228" y="${top}" width="150" height="108" rx="8"/>`;
+    T(228,top-8,type==='NOT'?'NOT A':'2-bit '+type,'inst');
+    const ins=type==='NOT'?[['A1'],['A0']]:[['A1','B1'],['A0','B0']];
+    gate(type,op,top+12,ins[0],nm+'1');gate(type,op,top+60,ins[1],nm+'0');
+    iso(op,top+16,top+92,top+124);
+  });
+  const MAP={
+    Y3:[null,null,'mul_P3','div_R1',null,null,null,null],
+    Y2:['add_C','sub_B','mul_P2','div_R0',null,null,null,null],
+    Y1:['add_S1','sub_D1','mul_P1','div_Q1','and1','or1','xor1','not1'],
+    Y0:['add_S0','sub_D0','mul_P0','div_Q0','and0','or0','xor0','not0']};
+  const MT={Y3:100,Y2:360,Y1:640,Y0:920}, MH=144, YP=850, RX=735;
+  const tgt={};
+  Object.keys(MAP).forEach(Y=>MAP[Y].forEach((n,i)=>{if(n)tgt[n]={i,y:MT[Y]+16+i*16};}));
+  src.sort((a,b)=>a.y-b.y).forEach((o,k)=>{const t=tgt[o.net],cx=395+k*8;
+    s+=`<path class="w" data-net="${o.net}" data-op="${t.i}" d="M${o.x} ${o.y} H${cx} V${t.y} H${MX}"/>`;});
+  [['S2',12],['S1',22],['S0',32]].forEach(([n,o])=>L(SR[n],MT.Y3+MH+o,SR[n],BOT+30,'op_'+n));
+  Object.keys(MAP).forEach(Y=>{
+    const top=MT[Y],cy=top+MH/2;
+    MAP[Y].forEach((n,i)=>{const y=top+16+i*16;
+      if(!n){L(628,y,MX,y,'gnd');T(624,y+4,'0','pl','end');}
+      T(MX+5,y+4,i,'idx','start',`data-idx="${i}"`);});
+    s+=`<path class="g" d="M${MX} ${top} L${MX+60} ${top+24} L${MX+60} ${top+MH-24} L${MX} ${top+MH} Z"/>`;
+    T(MX+34,cy+5,'MUX','gt','middle');
+    T(MX,top-8,`${Y} mux, 8:1`,'inst');
+    [['S2',12,652],['S1',22,670],['S0',32,688]].forEach(([nm,o,px])=>{const yb=top+MH+o,ye=top+MH-(px-MX)*0.4;
+      D(SR[nm],yb,'op_'+nm);s+=`<path class="w" data-net="op_${nm}" d="M${SR[nm]} ${yb} H${px} V${ye}"/>`;});
+    if(Y==='Y1'||Y==='Y0'){
+      const xt=cy-10,x=752,bx=759;
+      const off=y=>{const t=(y-xt)/36;return x+2*t*(1-t)*10;};
+      L(MX+60,cy,off(cy),cy,'m_'+Y);
+      s+=`<path class="gl" d="M${x} ${xt} Q${x+10} ${xt+18} ${x} ${xt+36}"/>`;
+      s+=`<path class="g" d="M${bx} ${xt} Q${bx+10} ${xt+18} ${bx} ${xt+36} Q${bx+28} ${xt+36} ${bx+48} ${xt+18} Q${bx+28} ${xt} ${bx} ${xt} Z"/>`;
+      T(bx,xt-8,'XOR (invert)','inst');
+      L(RX,cy+16,off(cy+16),cy+16,'INV');
+      L(bx+48,cy+8,YP,cy+8,Y);
+      s+=`<circle class="dot" data-net="${Y}" cx="${YP}" cy="${cy+8}" r="5"/>`;
+      T(YP+14,cy+14,Y,'pin');
+      s+=`<text class="val" data-net="${Y}" data-val="${Y}" x="${YP+50}" y="${cy+14}">0</text>`;
+    } else {
+      L(MX+60,cy,YP,cy,Y);
+      s+=`<circle class="dot" data-net="${Y}" cx="${YP}" cy="${cy}" r="5"/>`;
+      T(YP+14,cy+6,Y,'pin');
+      s+=`<text class="val" data-net="${Y}" data-val="${Y}" x="${YP+50}" y="${cy+6}">0</text>`;
+    }
+  });
+  const iy=MT.Y1+MH/2+16, i0=MT.Y0+MH/2+16, gT=1110;
+  L(RX,iy,RX,gT+18,'INV');D(RX,i0,'INV');
+  s+=`<path class="g" d="M690 ${gT} H712 A18 18 0 0 1 712 ${gT+36} H690 Z"/>`;
+  T(690,gT-8,'AND: INV = S3·S2','inst');
+  L(730,gT+18,RX,gT+18,'INV');
+  L(670,BOT+30,670,gT+10,'op_S3');L(670,gT+10,690,gT+10,'op_S3');
+  D(SR.S2,gT+26,'op_S2');L(SR.S2,gT+26,690,gT+26,'op_S2');
+  T(686,gT+40,'S2','pl','end');
+  s+=`<g class="lpo">`;
+  [['S2',1100],['S1',1112],['S0',1124]].forEach(([n,y])=>{s+=`<circle class="dot" data-net="op_${n}" cx="${SR[n]}" cy="${y}" r="4"/><line class="w" data-net="op_${n}" x1="${SR[n]}" y1="${y}" x2="565" y2="${y}"/>`;});
+  s+=`<rect class="g" x="395" y="1090" width="170" height="50" rx="6"/></g>`;
+  T(480,1112,'3-to-8 decoder','gt lpo','middle');T(480,1130,'EN0 to EN7, by name','pl lpo','middle');
+  ['S2','S1','S0'].forEach(n=>{T(SR[n],BOT+50,n,'lbl','middle');s+=`<text class="val" data-net="op_${n}" data-val="op_${n}" x="${SR[n]}" y="${BOT+72}" text-anchor="middle">0</text>`;});
+  T(670,BOT+50,'S3','lbl','middle');
+  s+=`<text class="val" data-net="op_S3" data-val="op_S3" x="670" y="${BOT+72}" text-anchor="middle">0</text>`;
+  const svg=document.getElementById('sch');
+  svg.setAttribute('viewBox',`0 0 940 ${BOT+90}`);svg.innerHTML=s;
+  s='';
+  T(40,54,'I0','pin');L(70,50,300,50,'m_i0');
+  T(40,144,'I1','pin');L(70,140,300,140,'m_i1');
+  T(40,206,'S','pin');L(70,200,200,200,'m_s');
+  D(140,200,'m_s');
+  s+=`<path class="w" data-net="m_s" d="M140 200 V100 H170"/>`;
+  s+=`<path class="w" data-net="m_s" d="M200 200 H250 V156 H300"/>`;
+  s+=`<path class="g" d="M170 86 L196 100 L170 114 Z"/><circle class="g" cx="201" cy="100" r="5"/>`;
+  T(170,78,'NOT','inst');
+  s+=`<path class="w" data-net="m_sn" d="M206 100 H250 V66 H300"/>`;
+  T(262,92,'S′','lbl','middle');
+  s+=`<path class="g" d="M300 40 H322 A18 18 0 0 1 322 76 H300 Z"/>`;T(300,32,'AND','inst');
+  s+=`<path class="g" d="M300 130 H322 A18 18 0 0 1 322 166 H300 Z"/>`;T(300,186,'AND','inst');
+  s+=`<path class="w" data-net="m_a" d="M340 58 H400 V93 H464"/>`;
+  s+=`<path class="w" data-net="m_b" d="M340 148 H400 V115 H464"/>`;
+  s+=`<path class="g" d="M460 82 Q472 104 460 126 Q490 126 516 104 Q490 82 460 82 Z"/>`;T(460,74,'OR','inst');
+  L(516,104,600,104,'m_y');s+=`<circle class="dot" cx="600" cy="104" r="5"/>`;T(612,110,'Y','pin');
+  T(372,52,'I0·S′','pl','middle');T(372,142,'I1·S','pl','middle');
+  document.getElementById('mux2').innerHTML=s;
+
+
+  function ev(v,code,lp){
+    const b=code&7,inv=(code>>3)&(code>>2)&1,n={...v,gnd:0,bus:0,INV:inv},act=[];
+    for(let u=0;u<8;u++){
+      const en=!lp||u===b,g={};
+      ['A1','A0','B1','B0'].forEach(k=>{g[k]=en?v[k]:0;n[`u${u}_${k}`]=g[k];act.push(`u${u}_${k}`);});
+      const A=g.A1*2+g.A0,B=g.B1*2+g.B0;let o={};
+      if(u===0){const t=A+B;o={add_C:t>>2&1,add_S1:t>>1&1,add_S0:t&1};}
+      if(u===1){const d=(A-B+4)%4;o={sub_B:A<B?1:0,sub_D1:d>>1,sub_D0:d&1};}
+      if(u===2){const m=A*B;o={mul_P3:m>>3&1,mul_P2:m>>2&1,mul_P1:m>>1&1,mul_P0:m&1};}
+      if(u===3){let q,r;if(B){q=Math.floor(A/B);r=A%B;}else{q=(g.A1<<1)|(g.A0|g.A1);r=g.A0;}o={div_R1:r>>1,div_R0:r&1,div_Q1:q>>1,div_Q0:q&1};}
+      const f={4:(a,c)=>a&c,5:(a,c)=>a|c,6:(a,c)=>a^c,7:a=>1-a}[u];
+      if(f){o[UN[u]+'1']=f(g.A1,g.B1);o[UN[u]+'0']=f(g.A0,g.B0);}
+      Object.assign(n,o);act.push(...Object.keys(o));
+    }
+    Object.keys(MAP).forEach(Y=>{const k=MAP[Y][b];n['m_'+Y]=k?n[k]:0;});
+    n.Y3=n.m_Y3;n.Y2=n.m_Y2;n.Y1=n.m_Y1^inv;n.Y0=n.m_Y0^inv;
+    n.op_S3=code>>3&1;n.op_S2=code>>2&1;n.op_S1=code>>1&1;n.op_S0=code&1;
+    n._act=act;return n;
+  }
+  let pN=ev(S,OP,false),pL=ev(S,OP,true),cN=0,cL=0;
+  const diff=(a,c)=>c._act.reduce((t,k)=>t+(a[k]!==c[k]?1:0),0);
+  function step(){const nN=ev(S,OP,false),nL=ev(S,OP,true);cN+=diff(pN,nN);cL+=diff(pL,nL);pN=nN;pL=nL;}
+  const ops=document.getElementById('ops');
+  CODES.forEach(c=>{const btn=document.createElement('button');btn.className='op';btn.setAttribute('role','radio');btn.dataset.code=c;
+    btn.textContent=bits(c)+' '+NAMES[c];btn.onclick=()=>{OP=c;step();render();};ops.appendChild(btn);});
+  function render(){
+    const n=LP?pL:pN,b=OP&7,A=S.A1*2+S.A0,B=S.B1*2+S.B0;
+    svg.classList.toggle('lp',LP);
+    svg.querySelectorAll('[data-net]').forEach(el=>el.classList.toggle('hi',!!n[el.dataset.net]));
+    svg.querySelectorAll('path.w[data-op]').forEach(el=>el.classList.toggle('dim',+el.dataset.op!==b));
+    svg.querySelectorAll('.blk').forEach(el=>el.classList.toggle('active',+el.dataset.op===b));
+    svg.querySelectorAll('[data-idx]').forEach(el=>el.classList.toggle('on',+el.dataset.idx===b));
+    svg.querySelectorAll('[data-val]').forEach(el=>el.textContent=n[el.dataset.val]);
+    document.querySelectorAll('.sw[data-in]').forEach(x=>{const k=x.dataset.in;x.setAttribute('aria-pressed',S[k]?'true':'false');x.querySelector('b').textContent=S[k];});
+    const lb=document.getElementById('lp');lb.setAttribute('aria-pressed',LP?'true':'false');lb.querySelector('b').textContent=LP?'on':'off';
+    document.querySelectorAll('.op').forEach(x=>x.setAttribute('aria-checked',+x.dataset.code===OP?'true':'false'));
+    const a2=`${S.A1}${S.A0}`,b2=`${S.B1}${S.B0}`,r2=`${n.Y1}${n.Y0}`;
+    let msg;
+    switch(OP){
+      case 0:msg=`${A} + ${B} = ${A+B}`;break;
+      case 1:{const d=(A-B+4)%4;msg=A>=B?`${A} − ${B} = ${d}, no borrow`:`${A} − ${B} is negative, so Borrow = 1 and D = ${bits(d).slice(2)}`;break;}
+      case 2:msg=`${A} × ${B} = ${A*B}`;break;
+      case 3:msg=B?`${A} ÷ ${B} = ${Math.floor(A/B)} remainder ${A%B}`:`${A} ÷ 0 is undefined, so ignore Y for this case`;break;
+      case 7:msg=`NOT ${a2} = ${r2} (B is ignored)`;break;
+      case 15:msg=`A passes through: ${r2} (NOT A inverted again)`;break;
+      default:msg=`${a2} ${NAMES[OP]} ${b2} = ${r2}`+(OP>7?` (the mux picks ${NAMES[OP&7]}, then INV = 1 flips it)`:'');
+    }
+    document.getElementById('readout').innerHTML=`Opcode <strong>${bits(OP)}</strong> (${NAMES[OP]}): ${msg}. Output Y3Y2Y1Y0 = <strong>${n.Y3}${n.Y2}${n.Y1}${n.Y0}</strong>`;
+    document.getElementById('cn').textContent=cN;
+    document.getElementById('cl').textContent=cL;
+    document.getElementById('cr').textContent=cN?Math.round(100*(cN-cL)/cN)+'% fewer':'–';
+  }
+  document.querySelectorAll('.sw[data-in]').forEach(x=>x.addEventListener('click',()=>{S[x.dataset.in]^=1;step();render();}));
+  document.getElementById('lp').onclick=()=>{LP=!LP;render();};
+  document.getElementById('reset').onclick=()=>{cN=0;cL=0;render();};
+  document.getElementById('rand').onclick=()=>{for(let i=0;i<200;i++){const k=['A1','A0','B1','B0'][Math.floor(Math.random()*4)];S[k]^=1;step();}render();};
+  render();
+})();
+</script>
+</body>
+</html>

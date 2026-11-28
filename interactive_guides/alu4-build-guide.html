@@ -1,0 +1,606 @@
+<title>4-Bit ALU Build Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: chip nav of cells across the top, then one card per cell: pins, drawing, connection tables, test table */
+:root{
+  --paper:#F6F8F4; --grid:#E2E7DF; --ink:#1E2A3A; --muted:#5A6676;
+  --wire:#7A8796; --hi:#E8590C; --gate:#FFFFFF; --panel:#FFFFFF; --line:#D5DBD2;
+  --accent:#0E6E6D; --row:#FFF1E6; --okbg:#E7F4EA; --ok:#2B7A3D;
+  --sans:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4;
+    --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+    --accent:#4FC2C0; --row:#3A2414; --okbg:#16301E; --ok:#7BD38E; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4;
+  --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+  --accent:#4FC2C0; --row:#3A2414; --okbg:#16301E; --ok:#7BD38E; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{font-family:var(--sans);color:var(--ink);background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;line-height:1.55;font-size:17px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1120px;margin:0 auto;padding-block:32px 64px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 10px;letter-spacing:-0.01em;text-wrap:balance}
+h2{font-size:23px;margin:0 0 6px;text-wrap:balance}
+h3{font-size:17px;margin:18px 0 6px}
+p{max-width:74ch;margin:0 0 12px}
+code{font-family:var(--mono);font-size:.9em}
+.lede{color:var(--muted)}
+nav.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+nav.chips a{font:600 13px var(--mono);text-decoration:none;color:var(--accent);border:1.5px solid var(--line);background:var(--panel);padding:6px 10px;border-radius:999px}
+nav.chips a:hover,nav.chips a:focus-visible{border-color:var(--accent);outline:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:24px;scroll-margin-top:16px}
+.tag{display:inline-block;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.diagram{overflow-x:auto;margin:10px 0}
+.diagram svg{display:block;width:100%;height:auto}
+.tbl{overflow-x:auto;margin:8px 0 14px}
+table{border-collapse:collapse;font-size:14px}
+th,td{border:1px solid var(--line);padding:5px 9px;text-align:left;white-space:nowrap}
+th{background:var(--paper);font-weight:700}
+td{font-family:var(--mono);font-size:13px}
+td.gnd{color:var(--muted)}
+td.new,tr.new td{background:var(--row)}
+.note{border-left:3px solid var(--hi);padding:8px 12px;margin:12px 0;background:var(--row);border-radius:0;max-width:78ch}
+ol.howto{margin:6px 0 12px;padding-left:22px;max-width:76ch}
+ol.howto li{margin:3px 0}
+kbd{font-family:var(--mono);font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--gate)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;align-items:start}
+.cols>*{min-width:0}
+details{margin:8px 0}
+summary{cursor:pointer;font-weight:700;color:var(--accent)}
+.blk{fill:var(--gate);stroke:var(--ink);stroke-width:1.4}
+.blk2{fill:var(--okbg);stroke:var(--accent);stroke-width:1.4}
+.w{stroke:var(--wire);stroke-width:1.3;fill:none}
+.c{stroke:var(--hi);stroke-width:1.8;fill:none}
+.tx{fill:var(--ink);font:12px var(--mono)}
+.txb{fill:var(--ink);font:700 13px var(--sans)}
+.txm{fill:var(--muted);font:11px var(--mono)}
+.txh{fill:var(--hi);font:600 12px var(--mono)}
+.tester{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.tester label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+.tester select,.tester input{font:600 15px var(--mono);padding:7px 9px;border:2px solid var(--line);border-radius:8px;background:var(--gate);color:var(--ink);min-width:0}
+.tester input{width:90px}
+.tester select:focus-visible,.tester input:focus-visible,summary:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.outbox{margin-top:12px;font:15px var(--mono);border:2px solid var(--accent);background:var(--okbg);border-radius:10px;padding:10px 12px;overflow-x:auto}
+.legend{font-size:14px;color:var(--muted)}
+.schbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.schbar button{font:600 14px var(--mono);padding:5px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--gate);color:var(--ink);cursor:pointer}
+.schbar button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.schbar .sel{font:13px var(--mono);color:var(--hi)}
+.sch{overflow:auto;max-height:78vh;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.sch svg{display:block}
+.sch .ww{stroke:var(--wire);stroke-width:1.2;fill:none;cursor:pointer}
+.sch .wd{fill:var(--wire);cursor:pointer}
+.sch .bx{fill:var(--gate);stroke:var(--ink);stroke-width:1.3}
+.sch .bt{fill:var(--ink);font:700 12px var(--sans)}
+.sch .bs{fill:var(--muted);font:10px var(--mono)}
+.sch .pn{fill:var(--ink);font:10px var(--mono)}
+.sch .nl{fill:var(--accent);font:10px var(--mono);cursor:pointer}
+.sch .gl{fill:var(--muted);font:10px var(--mono)}
+.sch .pt{fill:var(--accent);stroke:none}
+.sch .ptl{fill:var(--accent);font:700 11px var(--mono)}
+.sch .on{stroke:var(--hi)!important;stroke-width:3!important}
+.sch .wd.on{fill:var(--hi)!important}
+.sch text.on{fill:var(--hi)!important;font-weight:700}
+</style>
+
+<main>
+<span class="tag">Second paper · build from scratch</span>
+<h1>4-Bit ALU Build Guide</h1>
+<p class="lede">Every cell you need for the 4-bit ALU, in build order. Each card gives the pins to create, a drawing, a table of every instance with every pin-to-net connection, and the expected test results. The tables are generated from a netlist that was simulated for all 256 input pairs of every unit and all 16 opcodes of every ALU version, with no errors.</p>
+<nav class="chips" aria-label="Cells">
+<a href="#rules">Before you start</a><a href="#adder4">1 · ADDER4</a><a href="#sub4">2 · SUBTRACTOR4</a><a href="#ha">3 · HALF_ADDER</a><a href="#mul4">4 · MULTIPLIER4</a><a href="#divrow">5 · DIV_ROW</a><a href="#div4">6 · DIVIDER4</a><a href="#alu4">7 · ALU4_VER1</a><a href="#verb">8 · Version B</a><a href="#vera">9 · Version A</a><a href="#verc">10 · Version C</a><a href="#test">11 · Testing</a><a href="#tool">Expected-value tool</a>
+</nav>
+
+<section class="card" id="rules">
+<span class="tag">Before you start</span>
+<h2>How to read the tables</h2>
+<ul style="max-width:76ch;padding-left:20px;margin:6px 0 12px">
+<li><b>Pins table:</b> create these with <kbd>P</kbd> in the new cell's schematic.</li>
+<li><b>Connection tables:</b> one row per symbol you place with <kbd>I</kbd>. Each column is a pin of that symbol; the cell is the net it connects to. Same net name = same wire (draw it, or use a wire label with <kbd>L</kbd>).</li>
+<li>Names in <b>lower case</b> (like <code>c1</code>, <code>a2b1</code>) are <b>wire labels</b>, never pins.</li>
+<li><code>GND</code> means tie to the GND net. <code>(open)</code> means leave unconnected (optionally place a <code>noConn</code> from library <b>basic</b>).</li>
+<li><b>Every symbol</b> also gets <code>VDD → VDD</code> and <code>GND → GND</code> (the NOT gate's ground pin is <code>VSS → GND</code>). These are not repeated in each row. In version C only, the four units' VDD go to <code>VVDD0–3</code>.</li>
+<li>After drawing: <kbd>X</kbd> (Check and Save), then <b>Create → Cellview → From Cellview</b> to make the symbol.</li>
+</ul>
+<div class="tbl"><table>
+<tr><th>Symbol you already have</th><th>Pins used in this guide</th></tr>
+<tr><td>AND2, OR2, XOR2</td><td>VA, VB → VOUT</td></tr>
+<tr><td>NOT</td><td>IN → OUT (power pins VDD, VSS)</td></tr>
+<tr><td>FULL_ADDER</td><td>A, B, Cin → S, Cout</td></tr>
+<tr><td>FULL_SUBTRACTOR</td><td>A, B, Bin → D, Bout &nbsp;(computes A − B − Bin)</td></tr>
+<tr><td>2x1MUX</td><td>N0, N1, S → VOUT &nbsp;(S = 0 picks N0)</td></tr>
+<tr><td>8x1MUX</td><td>N0–N7, S2 S1 S0 → VOUT &nbsp;(S2S1S0 = 000 picks N0)</td></tr>
+<tr><td>DECODER (3-to-8)</td><td>S2 S1 S0 → EN0–EN7</td></tr>
+</table></div>
+<div class="note">The FULL_ADDER and FULL_SUBTRACTOR pin names above are labels for the meaning of each pin. If your symbol uses different names (for example <code>CIN</code>, <code>SUM</code>), press <kbd>Q</kbd> on it and use your names; the connections stay the same.</div>
+</section>
+
+<section class="card" id="adder4"><span class="tag">Cell 1 · easy</span><h2>ADDER4</h2>
+<p>Four FULL_ADDERs in a chain. The carry ripples from bit 0 to bit 3. Output: 4-bit sum <code>S3–S0</code> and carry <code>COUT</code>.</p>
+<div class="diagram" data-svg="chain-add"></div><div data-cell="ADDER4"></div></section>
+
+<section class="card" id="sub4"><span class="tag">Cell 2 · easy</span><h2>SUBTRACTOR4</h2>
+<p>Four FULL_SUBTRACTORs in a chain, computing A − B. The borrow ripples from bit 0 to bit 3. Output: difference <code>D3–D0</code> and borrow <code>BOUT</code> (1 when A &lt; B).</p>
+<div class="diagram" data-svg="chain-sub"></div><div data-cell="SUBTRACTOR4"></div></section>
+
+<section class="card" id="ha"><span class="tag">Cell 3 · easy</span><h2>HALF_ADDER</h2>
+<p>A small helper for the multiplier: S = A ⊕ B, C = A · B. One XOR2 and one AND2.</p>
+<div data-cell="HALF_ADDER"></div></section>
+
+<section class="card" id="mul4"><span class="tag">Cell 4 · medium</span><h2>MULTIPLIER4</h2>
+<p>Long multiplication by hand. 16 AND2 gates make the partial products <code>aibj = Ai · Bj</code> (weight i + j). Three rows of adders add them. Output: 8-bit product <code>P7–P0</code> (15 × 15 = 225 fits).</p>
+<div class="diagram" data-svg="mul"></div>
+<p class="legend">Each box is one adder; the text inside lists its inputs. Columns are bit weights; the output on the bottom of each column is that product bit.</p>
+<div data-cell="MULTIPLIER4"></div></section>
+
+<section class="card" id="divrow"><span class="tag">Cell 5 · medium</span><h2>DIV_ROW (one long-division step)</h2>
+<p>Takes a 5-bit partial remainder <code>R4–R0</code> and the divisor <code>B3–B0</code>. It subtracts B; if no borrow, the quotient bit <code>Q</code> is 1 and the difference is kept; otherwise Q is 0 and the old value is kept (restored) by the 2:1 muxes. Built once, used four times.</p>
+<div class="diagram" data-svg="divrow"></div><div data-cell="DIV_ROW"></div></section>
+
+<section class="card" id="div4"><span class="tag">Cell 6 · medium</span><h2>DIVIDER4</h2>
+<p>Four DIV_ROWs, one per quotient bit, starting with A3. Each row's remainder is shifted left by one and the next bit of A enters on <code>R0</code>. Output: quotient <code>Q3–Q0</code> and remainder <code>R3–R0</code>. B = 0 is a don't-care (it gives Q = 1111).</p>
+<div class="diagram" data-svg="div4"></div><div data-cell="DIVIDER4"></div></section>
+
+<section class="card" id="alu4"><span class="tag">Cell 7 · the normal ALU</span><h2>ALU4_VER1</h2>
+<p>All four units, four of each logic gate, eight 8:1 muxes (one per output bit) and the invert stage. Opcodes are the same as the 2-bit ALU. Outputs are 8 bits wide.</p>
+<div class="diagram" data-svg="alu"></div>
+<div class="tbl"><table>
+<tr><th>Opcode</th><th>Operation</th><th>Y7 Y6 Y5 Y4</th><th>Y3 Y2 Y1 Y0</th></tr>
+<tr><td>0000</td><td>ADD</td><td>0 0 0 COUT</td><td>sum</td></tr>
+<tr><td>0001</td><td>SUB</td><td>0 0 0 BOUT</td><td>difference</td></tr>
+<tr><td>0010</td><td>MUL</td><td colspan="2">P7 … P0</td></tr>
+<tr><td>0011</td><td>DIV</td><td>remainder R3–R0</td><td>quotient Q3–Q0</td></tr>
+<tr><td>0100–0111</td><td>AND, OR, XOR, NOT A</td><td>0 0 0 0</td><td>4-bit result</td></tr>
+<tr><td>1100–1111</td><td>NAND, NOR, XNOR, PASS A</td><td>0 0 0 0</td><td>inverted result</td></tr>
+</table></div>
+<div data-cell="ALU4_VER1"></div></section>
+
+<section class="card" id="verb"><span class="tag">Cell 8 · low power</span><h2>Version B: ALU4_VER2</h2>
+<p>Copy <code>ALU4_VER1</code> to <code>ALU4_VER2</code>. Add the decoder and 32 isolation AND2 gates (8 per arithmetic unit). The four units take their inputs from the isolated nets; the logic gates stay on the A/B rails. EN4–EN7 stay open.</p>
+<div data-cell="ALU4_VER2" data-diff="ALU4_VER1"></div></section>
+
+<section class="card" id="vera"><span class="tag">Cell 9 · low power</span><h2>Version A: ALU4_VER3</h2>
+<p>Copy <code>ALU4_VER2</code> to <code>ALU4_VER3</code>. Add 28 more isolation gates for the logic units (8 each for AND, OR, XOR; 4 for NOT, A only), and connect EN4–EN7.</p>
+<div data-cell="ALU4_VER3" data-diff="ALU4_VER2"></div></section>
+
+<section class="card" id="verc"><span class="tag">Cell 10 · low power</span><h2>Version C: ALU4_VER_C</h2>
+<p>Copy <code>ALU4_VER2</code> to <code>ALU4_VER_C</code>. For each arithmetic unit add one NOT and one PMOS header (gpdk045 <code>pmos1v</code>), and move that unit's VDD pin from VDD to its own virtual supply <code>VVDD0–3</code>. Same idea as your 2-bit version C.</p>
+<div data-cell="ALU4_VER_C" data-diff="ALU4_VER2"></div>
+<div class="note">The 4-bit units are larger than the 2-bit ones, so the default 120 nm PMOS may be too weak. Start with W = 120n; if a selected unit's VVDD peaks below about 0.95 V, try 240n, then 480n.</div></section>
+
+<section class="card" id="test"><span class="tag">Cell 11 · testing</span><h2>Testbenches and measurements</h2>
+<h3>Hardware added (for the paper)</h3>
+<div class="tbl"><table>
+<tr><th>Added block</th><th>Gates</th><th>Version A</th><th>Version B</th><th>Version C</th></tr>
+<tr><td>3-to-8 decoder</td><td>3 NOT + 12 AND2</td><td>78</td><td>78</td><td>78</td></tr>
+<tr><td>Isolation gates</td><td>AND2 (6 T)</td><td>60 → 360</td><td>32 → 192</td><td>32 → 192</td></tr>
+<tr><td>Enable inverters</td><td>NOT (2 T)</td><td>–</td><td>–</td><td>4 → 8</td></tr>
+<tr><td>Header switches</td><td>PMOS</td><td>–</td><td>–</td><td>4</td></tr>
+<tr class="new"><td>Total added transistors</td><td></td><td>438</td><td>270</td><td>282</td></tr>
+</table></div>
+<h3>Unit testbenches</h3>
+<p>For ADDER4, SUBTRACTOR4, MULTIPLIER4 and DIVIDER4: A3–A0 and B3–B0 as <b>vdc</b>, VDD = 1 V, stop 20n. Run each case from the unit's test table and compare. For the full check of a unit, use the 8-bit power-test pulses below and the expected-value tool.</p>
+<h3>ALU functional test (Test 1)</h3>
+<p>A and B as vdc. Opcode pulses as in the 2-bit ALU: S0 = 20n/5n/10n, S1 = 40n/10n/20n, S2 = 80n/20n/40n, S3 = 80n/40n/40n (period / delay / width, 0 → 1 V, 20p edges). 10 fF on each of Y7–Y0. Stop 200n.</p>
+<div class="tester" style="margin:6px 0">
+<label for="t1A">A (0–15)<input id="t1A" type="number" min="0" max="15" value="11"></label>
+<label for="t1B">B (0–15)<input id="t1B" type="number" min="0" max="15" value="6"></label>
+</div>
+<div class="tbl"><table id="t1"></table></div>
+<p class="legend">Suggested runs: Run 1 A = 11, B = 6 and Run 2 A = 6, B = 11 (the divide slots then give Q = 0, R = 6). Read values at slot centres; the pattern repeats every 80 ns.</p>
+<h3>Power test (all 256 input pairs)</h3>
+<p>Opcode fixed (S as vdc). The 8 operand bits as vpulse in a single-bit-change (Gray) sequence, one change every 5 ns, so all 256 pairs appear in 1280 ns. Stop time <b>1280n</b>. Then <code>average(getData(":pwr" ?result "tran"))</code>.</p>
+<div class="tbl"><table>
+<tr><th>Source</th><th>Period</th><th>Delay</th><th>Pulse width</th></tr>
+<tr><td>B0</td><td>20n</td><td>5n</td><td>10n</td></tr>
+<tr><td>B1</td><td>40n</td><td>10n</td><td>20n</td></tr>
+<tr><td>B2</td><td>80n</td><td>20n</td><td>40n</td></tr>
+<tr><td>B3</td><td>160n</td><td>40n</td><td>80n</td></tr>
+<tr><td>A0</td><td>320n</td><td>80n</td><td>160n</td></tr>
+<tr><td>A1</td><td>640n</td><td>160n</td><td>320n</td></tr>
+<tr><td>A2</td><td>1280n</td><td>320n</td><td>640n</td></tr>
+<tr><td>A3</td><td>2560n</td><td>640n</td><td>1280n</td></tr>
+</table></div>
+<p>Static power: all inputs vdc (for example A = 11, B = 6, opcode AND 0100), stop 200n, <code>average(clip(getData(":pwr" ?result "tran") 50n 200n))</code>. Measure all four versions with identical settings.</p>
+</section>
+
+<section class="card" id="tool"><span class="tag">Expected values</span><h2>Expected-value tool</h2>
+<p>Pick any cell and inputs to get the exact outputs, computed from the same netlist as the tables above.</p>
+<div class="tester">
+<label for="tc">Cell<select id="tc"></select></label>
+<label for="tA">A (0–15)<input id="tA" type="number" min="0" max="15" value="13"></label>
+<label for="tB">B (0–15)<input id="tB" type="number" min="0" max="15" value="3"></label>
+<label for="tO">Opcode (ALU only)<select id="tO"></select></label>
+</div>
+<div class="outbox" id="tout" aria-live="polite"></div>
+</section>
+</main>
+
+<script>
+// ===== 4-bit ALU netlists + simulator (DOM-free; also loaded by node for testing) =====
+var ALU4 = (function () {
+  var PRIMS = {
+    AND2: { inp: ["VA", "VB"], out: ["VOUT"], f: function (i) { return { VOUT: i.VA & i.VB }; } },
+    OR2: { inp: ["VA", "VB"], out: ["VOUT"], f: function (i) { return { VOUT: i.VA | i.VB }; } },
+    XOR2: { inp: ["VA", "VB"], out: ["VOUT"], f: function (i) { return { VOUT: i.VA ^ i.VB }; } },
+    NOT: { inp: ["IN"], out: ["OUT"], f: function (i) { return { OUT: i.IN ? 0 : 1 }; } },
+    FULL_ADDER: { inp: ["A", "B", "Cin"], out: ["S", "Cout"], f: function (i) { var s = i.A + i.B + i.Cin; return { S: s & 1, Cout: s >> 1 }; } },
+    FULL_SUBTRACTOR: { inp: ["A", "B", "Bin"], out: ["D", "Bout"], f: function (i) {
+      var d = i.A ^ i.B ^ i.Bin; var bo = ((i.A ? 0 : 1) & i.Bin) | (i.B & ((i.A ^ i.Bin) ? 0 : 1)); return { D: d, Bout: bo }; } },
+    "2x1MUX": { inp: ["N0", "N1", "S"], out: ["VOUT"], f: function (i) { return { VOUT: i.S ? i.N1 : i.N0 }; } },
+    "8x1MUX": { inp: ["N0", "N1", "N2", "N3", "N4", "N5", "N6", "N7", "S2", "S1", "S0"], out: ["VOUT"], f: function (i) {
+      return { VOUT: i["N" + (i.S2 * 4 + i.S1 * 2 + i.S0)] }; } },
+    DECODER: { inp: ["S2", "S1", "S0"], out: ["EN0", "EN1", "EN2", "EN3", "EN4", "EN5", "EN6", "EN7"], f: function (i) {
+      var k = i.S2 * 4 + i.S1 * 2 + i.S0, o = {}; for (var j = 0; j < 8; j++) o["EN" + j] = j === k ? 1 : 0; return o; } },
+    pmos1v: { inp: ["G", "S", "B"], out: ["D"], nosim: true }
+  };
+  var CELLS = {};
+  function inst(n, t, p) { return { n: n, t: t, p: p }; }
+  function bus(pre, from, to) { var a = []; for (var k = from; k >= to; k--) a.push(pre + k); return a; }
+  var AB = bus("A", 3, 0).concat(bus("B", 3, 0));
+
+  // ---------- ADDER4 ----------
+  CELLS.ADDER4 = { inp: AB, out: bus("S", 3, 0).concat(["COUT"]), inst: [
+    inst("FA0", "FULL_ADDER", { A: "A0", B: "B0", Cin: "GND", S: "S0", Cout: "c1" }),
+    inst("FA1", "FULL_ADDER", { A: "A1", B: "B1", Cin: "c1", S: "S1", Cout: "c2" }),
+    inst("FA2", "FULL_ADDER", { A: "A2", B: "B2", Cin: "c2", S: "S2", Cout: "c3" }),
+    inst("FA3", "FULL_ADDER", { A: "A3", B: "B3", Cin: "c3", S: "S3", Cout: "COUT" })] };
+  // ---------- SUBTRACTOR4 ----------
+  CELLS.SUBTRACTOR4 = { inp: AB, out: bus("D", 3, 0).concat(["BOUT"]), inst: [
+    inst("FS0", "FULL_SUBTRACTOR", { A: "A0", B: "B0", Bin: "GND", D: "D0", Bout: "b1" }),
+    inst("FS1", "FULL_SUBTRACTOR", { A: "A1", B: "B1", Bin: "b1", D: "D1", Bout: "b2" }),
+    inst("FS2", "FULL_SUBTRACTOR", { A: "A2", B: "B2", Bin: "b2", D: "D2", Bout: "b3" }),
+    inst("FS3", "FULL_SUBTRACTOR", { A: "A3", B: "B3", Bin: "b3", D: "D3", Bout: "BOUT" })] };
+  // ---------- HALF_ADDER ----------
+  CELLS.HALF_ADDER = { inp: ["A", "B"], out: ["S", "C"], inst: [
+    inst("X1", "XOR2", { VA: "A", VB: "B", VOUT: "S" }),
+    inst("G1", "AND2", { VA: "A", VB: "B", VOUT: "C" })] };
+  // ---------- MULTIPLIER4 (array) ----------
+  var mul = [];
+  for (var j = 0; j < 4; j++) for (var i = 0; i < 4; i++)
+    mul.push(inst("G" + i + j, "AND2", { VA: "A" + i, VB: "B" + j, VOUT: (i === 0 && j === 0) ? "P0" : "a" + i + "b" + j }));
+  mul.push(
+    inst("HA10", "HALF_ADDER", { A: "a1b0", B: "a0b1", S: "P1", C: "c10" }),
+    inst("FA11", "FULL_ADDER", { A: "a2b0", B: "a1b1", Cin: "c10", S: "s11", Cout: "c11" }),
+    inst("FA12", "FULL_ADDER", { A: "a3b0", B: "a2b1", Cin: "c11", S: "s12", Cout: "c12" }),
+    inst("HA13", "HALF_ADDER", { A: "a3b1", B: "c12", S: "s13", C: "c13" }),
+    inst("HA20", "HALF_ADDER", { A: "s11", B: "a0b2", S: "P2", C: "c20" }),
+    inst("FA21", "FULL_ADDER", { A: "s12", B: "a1b2", Cin: "c20", S: "s21", Cout: "c21" }),
+    inst("FA22", "FULL_ADDER", { A: "s13", B: "a2b2", Cin: "c21", S: "s22", Cout: "c22" }),
+    inst("FA23", "FULL_ADDER", { A: "c13", B: "a3b2", Cin: "c22", S: "s23", Cout: "c23" }),
+    inst("HA30", "HALF_ADDER", { A: "s21", B: "a0b3", S: "P3", C: "c30" }),
+    inst("FA31", "FULL_ADDER", { A: "s22", B: "a1b3", Cin: "c30", S: "P4", Cout: "c31" }),
+    inst("FA32", "FULL_ADDER", { A: "s23", B: "a2b3", Cin: "c31", S: "P5", Cout: "c32" }),
+    inst("FA33", "FULL_ADDER", { A: "c23", B: "a3b3", Cin: "c32", S: "P6", Cout: "P7" }));
+  CELLS.MULTIPLIER4 = { inp: AB, out: bus("P", 7, 0), inst: mul };
+  // ---------- DIV_ROW (one long-division step) ----------
+  CELLS.DIV_ROW = { inp: ["R4", "R3", "R2", "R1", "R0", "B3", "B2", "B1", "B0"], out: ["Q", "RN3", "RN2", "RN1", "RN0"], inst: [
+    inst("FS0", "FULL_SUBTRACTOR", { A: "R0", B: "B0", Bin: "GND", D: "d0", Bout: "w1" }),
+    inst("FS1", "FULL_SUBTRACTOR", { A: "R1", B: "B1", Bin: "w1", D: "d1", Bout: "w2" }),
+    inst("FS2", "FULL_SUBTRACTOR", { A: "R2", B: "B2", Bin: "w2", D: "d2", Bout: "w3" }),
+    inst("FS3", "FULL_SUBTRACTOR", { A: "R3", B: "B3", Bin: "w3", D: "d3", Bout: "w4" }),
+    inst("FS4", "FULL_SUBTRACTOR", { A: "R4", B: "GND", Bin: "w4", D: "(open)", Bout: "BO" }),
+    inst("INV1", "NOT", { IN: "BO", OUT: "Q" }),
+    inst("MX0", "2x1MUX", { N0: "R0", N1: "d0", S: "Q", VOUT: "RN0" }),
+    inst("MX1", "2x1MUX", { N0: "R1", N1: "d1", S: "Q", VOUT: "RN1" }),
+    inst("MX2", "2x1MUX", { N0: "R2", N1: "d2", S: "Q", VOUT: "RN2" }),
+    inst("MX3", "2x1MUX", { N0: "R3", N1: "d3", S: "Q", VOUT: "RN3" })] };
+  // ---------- DIVIDER4 ----------
+  function row(n, rin, a, q, rout) {
+    return inst(n, "DIV_ROW", { R4: rin[0], R3: rin[1], R2: rin[2], R1: rin[3], R0: a, B3: "B3", B2: "B2", B1: "B1", B0: "B0",
+      Q: q, RN3: rout[0], RN2: rout[1], RN1: rout[2], RN0: rout[3] });
+  }
+  CELLS.DIVIDER4 = { inp: AB, out: bus("Q", 3, 0).concat(bus("R", 3, 0)), inst: [
+    row("ROW3", ["GND", "GND", "GND", "GND"], "A3", "Q3", ["r3_3", "r3_2", "r3_1", "r3_0"]),
+    row("ROW2", ["r3_3", "r3_2", "r3_1", "r3_0"], "A2", "Q2", ["r2_3", "r2_2", "r2_1", "r2_0"]),
+    row("ROW1", ["r2_3", "r2_2", "r2_1", "r2_0"], "A1", "Q1", ["r1_3", "r1_2", "r1_1", "r1_0"]),
+    row("ROW0", ["r1_3", "r1_2", "r1_1", "r1_0"], "A0", "Q0", ["R3", "R2", "R1", "R0"])] };
+
+  // ---------- ALU4 top level (versions N, B, A, C) ----------
+  var MUXMAP = { // per output: N0..N7 for base opcodes 000..111
+    Y7: ["GND", "GND", "P7", "R3", "GND", "GND", "GND", "GND"],
+    Y6: ["GND", "GND", "P6", "R2", "GND", "GND", "GND", "GND"],
+    Y5: ["GND", "GND", "P5", "R1", "GND", "GND", "GND", "GND"],
+    Y4: ["COUT", "BOUT", "P4", "R0", "GND", "GND", "GND", "GND"],
+    Y3: ["SUM3", "D3", "P3", "Q3", "LA3", "LO3", "LX3", "LN3"],
+    Y2: ["SUM2", "D2", "P2", "Q2", "LA2", "LO2", "LX2", "LN2"],
+    Y1: ["SUM1", "D1", "P1", "Q1", "LA1", "LO1", "LX1", "LN1"],
+    Y0: ["SUM0", "D0", "P0", "Q0", "LA0", "LO0", "LX0", "LN0"] };
+  var UNITS = [ // name, cell, enable index, output pin->net
+    ["U_ADD", "ADDER4", 0, { S3: "SUM3", S2: "SUM2", S1: "SUM1", S0: "SUM0", COUT: "COUT" }],
+    ["U_SUB", "SUBTRACTOR4", 1, { D3: "D3", D2: "D2", D1: "D1", D0: "D0", BOUT: "BOUT" }],
+    ["U_MUL", "MULTIPLIER4", 2, { P7: "P7", P6: "P6", P5: "P5", P4: "P4", P3: "P3", P2: "P2", P1: "P1", P0: "P0" }],
+    ["U_DIV", "DIVIDER4", 3, { Q3: "Q3", Q2: "Q2", Q1: "Q1", Q0: "Q0", R3: "R3", R2: "R2", R1: "R1", R0: "R0" }]];
+  function makeALU4(ver) { // ver: "N" normal, "B", "A", "C"
+    var I = [], arithIso = ver !== "N", logicIso = ver === "A";
+    if (arithIso) I.push(inst("DEC", "DECODER", { S2: "S2", S1: "S1", S0: "S0", EN0: "EN0", EN1: "EN1", EN2: "EN2", EN3: "EN3",
+      EN4: logicIso ? "EN4" : "(open)", EN5: logicIso ? "EN5" : "(open)", EN6: logicIso ? "EN6" : "(open)", EN7: logicIso ? "EN7" : "(open)" }));
+    function iso(k, withB) { // isolation gates for enable k
+      var g = [], sigs = ["A3", "A2", "A1", "A0"].concat(withB ? ["B3", "B2", "B1", "B0"] : []);
+      sigs.forEach(function (s) { g.push(inst("ISO" + k + "_" + s, "AND2", { VA: s, VB: "EN" + k, VOUT: s + "_" + k })); });
+      return g;
+    }
+    if (arithIso) for (var k = 0; k < 4; k++) I = I.concat(iso(k, true));
+    if (logicIso) { I = I.concat(iso(4, true), iso(5, true), iso(6, true), iso(7, false)); }
+    if (ver === "C") for (var k2 = 0; k2 < 4; k2++) {
+      I.push(inst("NEN" + k2, "NOT", { IN: "EN" + k2, OUT: "ENb" + k2 }));
+      I.push(inst("PM" + k2, "pmos1v", { G: "ENb" + k2, S: "VDD", B: "VDD", D: "VVDD" + k2 }));
+    }
+    UNITS.forEach(function (u) {
+      var p = {}, sfx = arithIso ? "_" + u[2] : "";
+      ["A3", "A2", "A1", "A0", "B3", "B2", "B1", "B0"].forEach(function (s) { p[s] = s + sfx; });
+      for (var o in u[3]) p[o] = u[3][o];
+      var x = inst(u[0], u[1], p); if (ver === "C") x.vdd = "VVDD" + u[2]; I.push(x);
+    });
+    for (var b = 3; b >= 0; b--) {
+      var la = logicIso ? "_4" : "", lo = logicIso ? "_5" : "", lx = logicIso ? "_6" : "", ln = logicIso ? "_7" : "";
+      I.push(inst("G_AND" + b, "AND2", { VA: "A" + b + la, VB: "B" + b + la, VOUT: "LA" + b }));
+      I.push(inst("G_OR" + b, "OR2", { VA: "A" + b + lo, VB: "B" + b + lo, VOUT: "LO" + b }));
+      I.push(inst("G_XOR" + b, "XOR2", { VA: "A" + b + lx, VB: "B" + b + lx, VOUT: "LX" + b }));
+      I.push(inst("G_NOT" + b, "NOT", { IN: "A" + b + ln, OUT: "LN" + b }));
+    }
+    I.push(inst("G_INV", "AND2", { VA: "S3", VB: "S2", VOUT: "INV" }));
+    ["Y7", "Y6", "Y5", "Y4", "Y3", "Y2", "Y1", "Y0"].forEach(function (y) {
+      var p = { S2: "S2", S1: "S1", S0: "S0" }, m = MUXMAP[y];
+      for (var q = 0; q < 8; q++) p["N" + q] = m[q];
+      var low = +y[1] <= 3; p.VOUT = low ? "M" + y[1] : y;
+      I.push(inst("M_" + y, "8x1MUX", p));
+    });
+    for (var y2 = 3; y2 >= 0; y2--) I.push(inst("X_Y" + y2, "XOR2", { VA: "M" + y2, VB: "INV", VOUT: "Y" + y2 }));
+    return { inp: AB.concat(["S3", "S2", "S1", "S0"]), out: bus("Y", 7, 0), inst: I };
+  }
+  CELLS.ALU4_VER1 = makeALU4("N"); CELLS.ALU4_VER2 = makeALU4("B"); CELLS.ALU4_VER3 = makeALU4("A"); CELLS.ALU4_VER_C = makeALU4("C");
+
+  function pinsOf(t) { return PRIMS[t] ? PRIMS[t] : { inp: CELLS[t].inp, out: CELLS[t].out }; }
+  function sim(cell, inputs) {
+    var c = CELLS[cell], net = { GND: 0, VDD: 1 };
+    c.inp.forEach(function (p) { net[p] = inputs[p] | 0; });
+    c.inst.forEach(function (x) {
+      var pr = PRIMS[x.t]; if (pr && pr.nosim) return;
+      var pins = pinsOf(x.t), iv = {};
+      pins.inp.forEach(function (p) { var v = net[x.p[p]]; if (v === undefined) throw new Error(cell + "." + x.n + "." + p + " undefined net " + x.p[p]); iv[p] = v; });
+      var ov = pr ? pr.f(iv) : sim(x.t, iv);
+      pins.out.forEach(function (p) { var nn = x.p[p]; if (nn && nn !== "(open)") net[nn] = ov[p]; });
+    });
+    var o = {}; c.out.forEach(function (p) { o[p] = net[p]; }); return o;
+  }
+  function toBits(prefix, v, w) { var o = {}; for (var k = 0; k < w; k++) o[prefix + k] = (v >> k) & 1; return o; }
+  function fromBits(o, prefix, w) { var v = 0; for (var k = 0; k < w; k++) v |= (o[prefix + k] << k); return v; }
+  function ab(A, B) { var o = toBits("A", A, 4), b = toBits("B", B, 4); for (var k in b) o[k] = b[k]; return o; }
+  function aluRun(cell, A, B, op) { var i = ab(A, B); i.S3 = op >> 3 & 1; i.S2 = op >> 2 & 1; i.S1 = op >> 1 & 1; i.S0 = op & 1; return fromBits(sim(cell, i), "Y", 8); }
+  return { PRIMS: PRIMS, CELLS: CELLS, sim: sim, ab: ab, fromBits: fromBits, aluRun: aluRun, MUXMAP: MUXMAP };
+})();
+if (typeof module !== "undefined") module.exports = ALU4;
+
+</script>
+<script>
+(function(){
+  var C=ALU4.CELLS, P=ALU4.PRIMS;
+  var OPN={0:"ADD",1:"SUB",2:"MUL",3:"DIV",4:"AND",5:"OR",6:"XOR",7:"NOT A",8:"ADD",9:"SUB",10:"MUL",11:"DIV",12:"NAND",13:"NOR",14:"XNOR",15:"PASS A"};
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+  function pinsOf(t){return P[t]?{inp:P[t].inp,out:P[t].out}:{inp:C[t].inp,out:C[t].out};}
+  function bin(v,w){return v.toString(2).padStart(w,"0");}
+  // ---------- tables ----------
+  function pinTable(cell){
+    var c=C[cell], h="<h3>Pins to create in "+cell+"</h3><div class='tbl'><table><tr><th>Direction</th><th>Pins</th></tr>";
+    h+="<tr><td>input</td><td>"+c.inp.join(" ")+"</td></tr><tr><td>output</td><td>"+c.out.join(" ")+"</td></tr><tr><td>inputOutput</td><td>VDD GND</td></tr></table></div>";
+    return h;
+  }
+  function instTables(list,title,markNew){
+    var groups={},order=[];
+    list.forEach(function(x){if(!groups[x.t]){groups[x.t]=[];order.push(x.t);}groups[x.t].push(x);});
+    var h=title?"<h3>"+title+"</h3>":"";
+    order.forEach(function(t){
+      var pins=t==="pmos1v"?["G","S","D","B"]:pinsOf(t).inp.concat(pinsOf(t).out);
+      var hasV=groups[t].some(function(x){return x.vdd;});
+      h+="<div class='tbl'><table><tr><th>Instance</th><th>Symbol</th>"+pins.map(function(p){return "<th>"+p+"</th>";}).join("")+(hasV?"<th>VDD pin</th>":"")+"</tr>";
+      groups[t].forEach(function(x){
+        h+="<tr"+(markNew&&markNew(x)?" class='new'":"")+"><td>"+x.n+"</td><td>"+t+"</td>"+pins.map(function(p){var v=x.p[p]||"";return "<td"+((v==="GND"||v==="(open)")?" class='gnd'":"")+">"+esc(v)+"</td>";}).join("")+(hasV?"<td>"+(x.vdd||"VDD")+"</td>":"")+"</tr>";
+      });
+      h+="</table></div>";
+    });
+    return h;
+  }
+  function testTable(cell){
+    var cases={ADDER4:[[0,0],[5,3],[15,1],[9,7],[3,5],[15,15]],SUBTRACTOR4:[[0,0],[9,7],[3,5],[12,4],[15,1],[0,15]],
+      MULTIPLIER4:[[0,9],[1,13],[3,3],[11,6],[9,7],[15,15]],DIVIDER4:[[15,4],[13,3],[7,7],[2,5],[9,1],[14,2],[11,6]],
+      HALF_ADDER:[[0,0],[0,1],[1,0],[1,1]],DIV_ROW:null};
+    var cs=cases[cell]; if(!cs) return "";
+    var c=C[cell], h="<h3>Test cases for "+cell+"</h3><div class='tbl'><table><tr>";
+    if(cell==="HALF_ADDER"){h+="<th>A</th><th>B</th><th>S</th><th>C</th></tr>";cs.forEach(function(v){var o=ALU4.sim(cell,{A:v[0],B:v[1]});h+="<tr><td>"+v[0]+"</td><td>"+v[1]+"</td><td>"+o.S+"</td><td>"+o.C+"</td></tr>";});return h+"</table></div>";}
+    h+="<th>A3–A0</th><th>B3–B0</th>"+c.out.map(function(p){return "<th>"+p+"</th>";}).join("")+"<th>Meaning</th></tr>";
+    cs.forEach(function(v){var o=ALU4.sim(cell,ALU4.ab(v[0],v[1]));var m="";
+      if(cell==="ADDER4")m=v[0]+" + "+v[1]+" = "+(v[0]+v[1]);
+      if(cell==="SUBTRACTOR4")m=v[0]+" − "+v[1]+" = "+(v[0]-v[1])+(v[0]<v[1]?" (borrow)":"");
+      if(cell==="MULTIPLIER4")m=v[0]+" × "+v[1]+" = "+v[0]*v[1];
+      if(cell==="DIVIDER4")m=v[0]+" ÷ "+v[1]+" = "+Math.floor(v[0]/v[1])+" r "+(v[0]%v[1]);
+      h+="<tr><td>"+bin(v[0],4)+" ("+v[0]+")</td><td>"+bin(v[1],4)+" ("+v[1]+")</td>"+c.out.map(function(p){return "<td>"+o[p]+"</td>";}).join("")+"<td>"+m+"</td></tr>";});
+    return h+"</table></div>";
+  }
+  function key(x){return x.n+"|"+x.t+"|"+JSON.stringify(x.p)+"|"+(x.vdd||"");}
+  // ---------- automatic fully wired schematic ----------
+  var SCH={};
+  function wired(cell){
+    var c=C[cell];
+    var I=c.inst.map(function(x){var pn=x.t==="pmos1v"?{inp:["G","S","B"],out:["D"]}:pinsOf(x.t);var y={n:x.n,t:x.t,p:{},inp:pn.inp.slice(),out:pn.out.slice()};for(var k in x.p)y.p[k]=x.p[k];if(x.vdd){y.inp.push("VDD");y.p.VDD=x.vdd;}return y;});
+    function sp(n){return !n||n==="GND"||n==="VDD"||n==="(open)";}
+    var drv={},cons={};
+    I.forEach(function(x){x.out.forEach(function(p){var n=x.p[p];if(!sp(n))drv[n]={x:x,p:p};});x.inp.forEach(function(p){var n=x.p[p];if(!sp(n))(cons[n]=cons[n]||[]).push({x:x,p:p});});});
+    var isIn={},isOut={};c.inp.forEach(function(p){isIn[p]=1;});c.out.forEach(function(p){isOut[p]=1;});
+    var L=[];c.inp.forEach(function(p){if(cons[p])L.push(p);});
+    I.forEach(function(x){x.inp.forEach(function(p){var n=x.p[p];if(!sp(n)&&L.indexOf(n)<0)L.push(n);});});
+    var R=[];I.forEach(function(x){x.out.forEach(function(p){var n=x.p[p];if(!sp(n)&&cons[n]&&R.indexOf(n)<0)R.push(n);});});
+    var TS=11,L0=24,boxX=L0+L.length*TS+96,BW=176,R0=boxX+BW+96,portX=R0+R.length*TS+40,W=portX+70;
+    function Lx(n){return L0+L.indexOf(n)*TS;} function Rx(n){return R0+R.indexOf(n)*TS;}
+    var y=90; I.forEach(function(x){x.h=Math.max(x.inp.length,x.out.length)*16+34;x.y=y;y+=x.h+16;});
+    var yb=y+14, H=yb+R.length*8+34, s="";
+    function ln(x1,y1,x2,y2,n){s+="<line class='ww' data-net='"+n+"' x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+"'/>";}
+    function dot(x,y1,n){s+="<circle class='wd' data-net='"+n+"' cx='"+x+"' cy='"+y1+"' r='3'/>";}
+    function tx(x,y1,t,cls,anc,n){s+="<text class='"+cls+"'"+(n?" data-net='"+n+"'":"")+" x='"+x+"' y='"+y1+"'"+(anc?" text-anchor='"+anc+"'":"")+">"+esc(t)+"</text>";}
+    var lo={},hi={};
+    function ext(n,yy){if(lo[n]===undefined||yy<lo[n])lo[n]=yy;if(hi[n]===undefined||yy>hi[n])hi[n]=yy;}
+    I.forEach(function(x){
+      s+="<rect class='bx' x='"+boxX+"' y='"+x.y+"' width='"+BW+"' height='"+x.h+"' rx='4'/>";
+      tx(boxX+BW/2,x.y+14,x.n,"bt","middle");tx(boxX+BW/2,x.y+26,x.t,"bs","middle");
+      x.inp.forEach(function(p,k){var yy=x.y+44+k*16,n=x.p[p];tx(boxX+5,yy+3,p,"pn");
+        if(sp(n)){ln(boxX-34,yy,boxX,yy,"");tx(boxX-38,yy+3,n==="(open)"?"nc":n,"gl","end");}
+        else{ln(Lx(n),yy,boxX,yy,n);dot(Lx(n),yy,n);tx(boxX-6,yy-3,n,"nl","end",n);ext(n,yy);}});
+      x.out.forEach(function(p,k){var yy=x.y+44+k*16,n=x.p[p];tx(boxX+BW-5,yy+3,p,"pn","end");
+        if(sp(n)){ln(boxX+BW,yy,boxX+BW+34,yy,"");tx(boxX+BW+38,yy+3,"nc","gl");return;}
+        var endX=isOut[n]?portX:(cons[n]?Rx(n):boxX+BW+34);ln(boxX+BW,yy,endX,yy,n);tx(boxX+BW+6,yy-3,n,"nl","start",n);
+        if(cons[n]){var ry=yb+R.indexOf(n)*8;if(isOut[n])dot(Rx(n),yy,n);ln(Rx(n),yy,Rx(n),ry,n);ln(Lx(n),ry,Rx(n),ry,n);dot(Rx(n),ry,n);ext(n,ry);}
+        if(isOut[n]){s+="<path class='pt' d='M"+portX+" "+(yy-6)+" h10 l6 6 l-6 6 h-10 z'/>";tx(portX+20,yy+4,n,"ptl","start",n);}});
+    });
+    L.forEach(function(n,i){var x=Lx(n);
+      if(isIn[n]){ext(n,74);s+="<path class='pt' d='M"+(x-5)+" 62 h10 v8 l-5 6 l-5 -6 z'/>";tx(x,18+(i%3)*15,n,"ptl","middle",n);ln(x,18+(i%3)*15+4,x,62,n);}
+      if(lo[n]!==undefined)ln(x,lo[n],x,hi[n],n);});
+    var svg="<svg viewBox='0 0 "+W+" "+H+"' width='"+W+"' height='"+H+"' role='img' aria-label='Wired schematic of "+cell+"'>"+s+"</svg>";
+    SCH[cell]={W:W,H:H};
+    return svg;
+  }
+  function wiredBlock(cell){
+    var id="sch_"+cell;
+    return "<h3>Full wired schematic of "+cell+"</h3><p class='legend'>Every wire is drawn. Input pins enter from the top left, output pins leave on the right (arrow markers). Each wire is labelled with its net name. Click any wire or label to highlight that whole net.</p>"+
+      "<div class='schbar' data-for='"+id+"'><button type='button' data-z='-'>Zoom −</button><button type='button' data-z='+'>Zoom +</button><button type='button' data-z='1'>100%</button><span class='sel' aria-live='polite'></span></div>"+
+      "<div class='sch' id='"+id+"' data-cell='"+cell+"' data-z='1'>"+wired(cell)+"</div>";
+  }
+  document.querySelectorAll("[data-cell]").forEach(function(el){
+    var cell=el.getAttribute("data-cell"), base=el.getAttribute("data-diff"), h="";
+    h+=pinTable(cell)+wiredBlock(cell);
+    if(base){
+      var old={}; C[base].inst.forEach(function(x){old[x.n]=key(x);});
+      var added=C[cell].inst.filter(function(x){return !(x.n in old);});
+      var changed=C[cell].inst.filter(function(x){return (x.n in old)&&old[x.n]!==key(x);});
+      h+="<p>Pins are the same as "+base+". Only the instances below are new or changed (highlighted). Everything else stays exactly as in "+base+".</p>";
+      h+=instTables(added,"Add these instances",function(){return true;});
+      if(changed.length) h+=instTables(changed,"Change the connections of these existing instances",function(){return true;});
+      h+="<details><summary>Show the full instance list of "+cell+"</summary>"+instTables(C[cell].inst,"")+"</details>";
+    } else {
+      h+=instTables(C[cell].inst,"Place and connect");
+      h+=testTable(cell);
+    }
+    el.innerHTML=h;
+  });
+  function zoomTo(box,z){var sv=box.querySelector("svg"),m=SCH[box.getAttribute("data-cell")];box.setAttribute("data-z",z);sv.setAttribute("width",Math.round(m.W*z));sv.setAttribute("height",Math.round(m.H*z));}
+  document.querySelectorAll(".schbar").forEach(function(bar){
+    var box=document.getElementById(bar.getAttribute("data-for"));
+    var m=SCH[box.getAttribute("data-cell")]; if(m.W>1400) zoomTo(box,0.7);
+    bar.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var z=parseFloat(box.getAttribute("data-z"));var a=b.getAttribute("data-z");
+      z=a==="+"?Math.min(2,z*1.25):a==="-"?Math.max(0.3,z/1.25):1;zoomTo(box,z);});
+    box.addEventListener("click",function(e){var n=e.target.getAttribute&&e.target.getAttribute("data-net");
+      box.querySelectorAll(".on").forEach(function(el){el.classList.remove("on");});
+      var sel=bar.querySelector(".sel");
+      if(!n){sel.textContent="";return;}
+      box.querySelectorAll("[data-net='"+n+"']").forEach(function(el){el.classList.add("on");});
+      sel.textContent="Net "+n+" highlighted";});
+  });
+  // ---------- drawings ----------
+  function svg(w,h,body,title){return "<svg viewBox='0 0 "+w+" "+h+"' role='img' aria-label='"+title+"' style='min-width:"+Math.min(w,640)+"px'>"+body+"</svg>";}
+  function box(x,y,w,h,t1,t2,cls){return "<rect class='"+(cls||"blk")+"' x='"+x+"' y='"+y+"' width='"+w+"' height='"+h+"' rx='5'/><text class='txb' x='"+(x+w/2)+"' y='"+(y+h/2-(t2?3:-4))+"' text-anchor='middle'>"+t1+"</text>"+(t2?"<text class='txm' x='"+(x+w/2)+"' y='"+(y+h/2+13)+"' text-anchor='middle'>"+t2+"</text>":"");}
+  function t(x,y,s,cls,anc){return "<text class='"+(cls||"tx")+"' x='"+x+"' y='"+y+"'"+(anc?" text-anchor='"+anc+"'":"")+">"+s+"</text>";}
+  function chain(kind){
+    var add=kind==="add", b="", cell=add?"FULL_ADDER":"FULL_SUBTRACTOR", ci=add?"Cin":"Bin", co=add?"Cout":"Bout", out=add?"S":"D", last=add?"COUT":"BOUT", mid=add?"c":"b";
+    for(var i=0;i<4;i++){var x=600-i*170;
+      b+=box(x,70,120,70,add?"FULL_ADDER":"FULL_SUB",(add?"FA":"FS")+i);
+      b+="<path class='w' d='M"+(x+35)+" 40 V70'/><path class='w' d='M"+(x+85)+" 40 V70'/>"+t(x+35,32,"A"+i,"tx","middle")+t(x+85,32,"B"+i,"tx","middle");
+      b+="<path class='w' d='M"+(x+60)+" 140 V176'/>"+t(x+60,192,out+i,"txb","middle");
+      if(i<3){b+="<path class='c' d='M"+x+" 105 H"+(x-50)+"'/>"+t(x-25,98,mid+(i+1),"txh","middle");}
+    }
+    b+="<path class='w' d='M760 105 H720'/>"+t(764,109,"GND","txm")+t(724,98,ci,"txm");
+    b+="<path class='c' d='M90 105 H40 V176'/>"+t(40,192,last,"txb","middle");
+    return svg(820,210,b,cell+" chain");
+  }
+  function mulSVG(){
+    var b="", W=8, colX=function(w){return 820-w*108;};
+    for(var w=0;w<8;w++) b+=t(colX(w)+50,24,"weight "+w,"txm","middle");
+    var rows=[["HA10",1,"a1b0 a0b1"],["FA11",2,"a2b0 a1b1 c10"],["FA12",3,"a3b0 a2b1 c11"],["HA13",4,"a3b1 c12"],
+      ["HA20",2,"s11 a0b2"],["FA21",3,"s12 a1b2 c20"],["FA22",4,"s13 a2b2 c21"],["FA23",5,"c13 a3b2 c22"],
+      ["HA30",3,"s21 a0b3"],["FA31",4,"s22 a1b3 c30"],["FA32",5,"s23 a2b3 c31"],["FA33",6,"c23 a3b3 c32"]];
+    rows.forEach(function(r,i){var row=Math.floor(i/4), y=40+row*80, x=colX(r[1]);
+      b+=box(x,y,100,56,r[0],r[2],r[0][0]==="H"?"blk2":"blk");});
+    b+=box(colX(0),40,100,56,"G00","a0b0 = P0","blk2");
+    var outs=[[0,"P0"],[1,"P1"],[2,"P2"],[3,"P3"],[4,"P4"],[5,"P5"],[6,"P6"],[7,"P7"]];
+    outs.forEach(function(o){b+=t(colX(o[0])+50,290,o[1],"txh","middle");});
+    b+=t(colX(7)+50,306,"(FA33 Cout)","txm","middle");
+    b+=t(colX(7),340,"Row 1 adds a·b0 and a·b1 · row 2 adds a·b2 · row 3 adds a·b3 · green = half adder or AND","txm");
+    return svg(940,356,b,"4x4 array multiplier");
+  }
+  function divrowSVG(){
+    var b="";
+    for(var i=0;i<5;i++){var x=640-i*150; b+=box(x,60,110,60,"FULL_SUB","FS"+i);
+      b+=t(x+30,40,"R"+i,"tx","middle")+"<path class='w' d='M"+(x+30)+" 46 V60'/>";
+      b+=t(x+80,40,i<4?"B"+i:"GND",i<4?"tx":"txm","middle")+"<path class='w' d='M"+(x+80)+" 46 V60'/>";
+      if(i<4){b+="<path class='c' d='M"+x+" 90 H"+(x-40)+"'/>"+t(x-20,84,"w"+(i+1),"txh","middle");}
+      if(i<4){b+=box(x+5,170,100,48,"2x1MUX","MX"+i); b+="<path class='w' d='M"+(x+55)+" 120 V170'/>"+t(x+60,148,"d"+i+" → N1","txm")+t(x+55,240,"RN"+i,"txb","middle");}
+    }
+    b+=t(790,94,"GND (Bin)","txm")+"<path class='w' d='M786 90 H750'/>";
+    b+="<path class='c' d='M40 90 H20 V280 H60'/>"+t(26,84,"BO","txh");
+    b+=box(60,258,90,44,"NOT","INV1")+"<path class='c' d='M150 280 H220'/>"+t(226,284,"Q  (goes to S of all four muxes)","txh");
+    b+=t(400,320,"N0 of MXk = Rk (keep old value) · N1 = dk (subtracted) · S = Q","txm","middle");
+    return svg(870,330,b,"DIV_ROW");
+  }
+  function div4SVG(){
+    var b="", names=["ROW3","ROW2","ROW1","ROW0"], a=["A3","A2","A1","A0"], q=["Q3","Q2","Q1","Q0"];
+    for(var i=0;i<4;i++){var y=20+i*80; b+=box(240,y,200,56,"DIV_ROW",names[i]);
+      b+=t(100,y+32,(i===0?"GND GND GND GND":"remainder of "+names[i-1]),"txm")+"<path class='w' d='M210 "+(y+28)+" H240'/>";
+      b+=t(470,y+24,"R0 ← "+a[i],"tx")+t(470,y+42,"Q → "+q[i],"txh");
+      if(i<3) b+="<path class='c' d='M340 "+(y+56)+" V"+(y+80)+"'/>";}
+    b+=t(340,350,"ROW0 remainder RN3–RN0 = R3–R0","txb","middle")+t(570,175,"B3–B0 go to every row","txm");
+    return svg(700,365,b,"DIVIDER4");
+  }
+  function aluSVG(){
+    var b="", units=[["ADDER4","SUM3–0, COUT"],["SUBTRACTOR4","D3–0, BOUT"],["MULTIPLIER4","P7–P0"],["DIVIDER4","Q3–0, R3–0"],["4× AND2","LA3–LA0"],["4× OR2","LO3–LO0"],["4× XOR2","LX3–LX0"],["4× NOT","LN3–LN0"]];
+    units.forEach(function(u,i){var y=20+i*46; b+=box(110,y,170,38,u[0],null,i<4?"blk":"blk2")+t(296,y+24,u[1],"txm")+"<path class='w' d='M70 "+(y+19)+" H110'/>";});
+    b+=t(20,200,"A3–A0","tx")+t(20,216,"B3–B0","tx");
+    b+="<path class='w' d='M70 39 V361'/>";
+    b+=box(430,40,150,300,"8 × 8x1MUX","M_Y7 … M_Y0");
+    b+="<path class='w' d='M390 70 V320 M390 190 H430'/>"+t(380,60,"to N0–N7","txm","end");
+    b+=box(630,200,110,48,"4 × XOR2","Y3–Y0")+box(630,276,110,40,"AND2 INV",null,"blk2");
+    b+=t(630,330,"S3 · S2","txm")+"<path class='w' d='M685 276 V248'/>";
+    b+="<path class='w' d='M580 224 H630'/><path class='w' d='M580 100 H760'/>"+t(766,104,"Y7–Y4","txb");
+    b+="<path class='w' d='M740 224 H760'/>"+t(766,228,"Y3–Y0","txb");
+    b+=t(505,362,"S2 S1 S0 to every mux","txm","middle");
+    return svg(840,380,b,"ALU4_VER1 block diagram");
+  }
+  var S={"chain-add":chain("add"),"chain-sub":chain("sub"),mul:mulSVG(),divrow:divrowSVG(),div4:div4SVG(),alu:aluSVG()};
+  document.querySelectorAll("[data-svg]").forEach(function(el){el.innerHTML=S[el.getAttribute("data-svg")];});
+  // ---------- Test 1 table ----------
+  var seq=[0,1,3,2,6,7,5,4,12,13,15,14,10,11,9,8];
+  function clamp(v){v=parseInt(v,10);return isNaN(v)?0:Math.max(0,Math.min(15,v));}
+  function renderT1(){
+    var A=clamp(document.getElementById("t1A").value),B=clamp(document.getElementById("t1B").value);
+    var h="<tr><th>Time (ns)</th><th>Opcode</th><th>Operation</th><th>Y7 Y6 Y5 Y4 Y3 Y2 Y1 Y0</th><th>Decimal</th></tr>";
+    seq.forEach(function(op,i){var y=ALU4.aluRun("ALU4_VER1",A,B,op);var note=(op&3)===3&&!(op&4)&&B===0?" (B = 0, don't care)":"";
+      h+="<tr><td>"+(i*5)+"–"+(i*5+5)+"</td><td>"+bin(op,4)+"</td><td>"+OPN[op]+"</td><td>"+bin(y,8).split("").join(" ")+"</td><td>"+y+note+"</td></tr>";});
+    document.getElementById("t1").innerHTML=h;
+  }
+  ["t1A","t1B"].forEach(function(id){document.getElementById(id).addEventListener("input",renderT1);});
+  renderT1();
+  // ---------- expected-value tool ----------
+  var tc=document.getElementById("tc"), tO=document.getElementById("tO");
+  ["ADDER4","SUBTRACTOR4","MULTIPLIER4","DIVIDER4","ALU4_VER1","ALU4_VER2","ALU4_VER3","ALU4_VER_C"].forEach(function(c){var o=document.createElement("option");o.value=c;o.textContent=c;tc.appendChild(o);});
+  for(var op=0;op<16;op++){var o=document.createElement("option");o.value=op;o.textContent=bin(op,4)+"  "+OPN[op];tO.appendChild(o);}
+  function tool(){
+    var c=tc.value,A=clamp(document.getElementById("tA").value),B=clamp(document.getElementById("tB").value),op=+tO.value;
+    tO.disabled=c.indexOf("ALU4")!==0;
+    var h="A = "+bin(A,4)+" ("+A+"), B = "+bin(B,4)+" ("+B+")<br>";
+    if(c.indexOf("ALU4")===0){var y=ALU4.aluRun(c,A,B,op);h+="Opcode "+bin(op,4)+" ("+OPN[op]+") → Y7–Y0 = <b>"+bin(y,8)+"</b> ("+y+")"+((op&7)===3&&B===0?" · divide by zero: don't care":"");}
+    else{var o=ALU4.sim(c,ALU4.ab(A,B));h+=C[c].out.map(function(p){return p+" = <b>"+o[p]+"</b>";}).join(" · ");if(c==="DIVIDER4"&&B===0)h+="<br>B = 0 is a don't-care case.";}
+    document.getElementById("tout").innerHTML=h;
+  }
+  [tc,tO].forEach(function(e){e.addEventListener("change",tool);});
+  ["tA","tB"].forEach(function(id){document.getElementById(id).addEventListener("input",tool);});
+  tool();
+})();
+</script>

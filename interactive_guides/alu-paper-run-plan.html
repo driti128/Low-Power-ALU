@@ -1,0 +1,186 @@
+<title>ALU Paper Run Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one column; a summary strip, then one card per paper; each run is a row with its settings and a value box */
+:root{
+  --paper:#F6F8F4; --grid:#E2E7DF; --ink:#1E2A3A; --muted:#5A6676; --line:#D5DBD2; --panel:#FFFFFF;
+  --c1:#0E6E6D; --c2:#7A3FC2; --jr:#B4530F; --done:#2B7A3D; --donebg:#E7F4EA; --field:#FFFFFF;
+  --sans:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4; --line:#2A3440; --panel:#171E25;
+  --c1:#4FC2C0; --c2:#C9A2FF; --jr:#FFA25C; --done:#7BD38E; --donebg:#16301E; --field:#1A2129; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4; --line:#2A3440; --panel:#171E25;
+  --c1:#4FC2C0; --c2:#C9A2FF; --jr:#FFA25C; --done:#7BD38E; --donebg:#16301E; --field:#1A2129; color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+body{font-family:var(--sans);color:var(--ink);background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;line-height:1.55;font-size:16px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1000px;margin:0 auto;padding-block:28px 64px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.15;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 4px;text-wrap:balance}
+h3{font-size:16px;margin:18px 0 6px}
+p{max-width:72ch;margin:0 0 10px}
+code{font-family:var(--mono);font-size:.88em}
+.lede{color:var(--muted)}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.tile b{display:block;font-size:15px}
+.tile .n{font:600 13px var(--mono);color:var(--muted)}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--done)}
+.card{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--k);border-radius:0;padding:18px;margin-top:22px}
+.tag{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--k)}
+.why{border-left:3px solid var(--k);padding:6px 12px;margin:10px 0;max-width:76ch}
+ul.setup{margin:6px 0 10px;padding-left:20px;max-width:80ch}
+ul.setup li{margin:3px 0}
+.runs{display:grid;gap:6px;margin-top:6px}
+.run{display:grid;grid-template-columns:76px minmax(0,1fr) 170px;gap:10px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.run.ok{background:var(--donebg);border-color:var(--done)}
+.run .id{font:600 13px var(--mono);color:var(--k)}
+.run .what{min-width:0;font-size:14.5px}
+.run input{width:100%;font:15px var(--mono);padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink)}
+.run input:focus-visible,button:focus-visible{outline:3px solid var(--k,var(--c1));outline-offset:2px}
+.expect{font-size:14px;color:var(--muted);margin:8px 0 0;max-width:80ch}
+.tbl{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;font-size:14px}
+th,td{border:1px solid var(--line);padding:5px 9px;text-align:left;white-space:nowrap}
+td{font-family:var(--mono);font-size:13px}
+th{background:var(--paper)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:26px}
+button{font:700 15px var(--sans);padding:10px 16px;border-radius:8px;border:2px solid var(--c1);background:var(--c1);color:var(--panel);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+#msg{font-size:14px;color:var(--done)}
+textarea{width:100%;min-height:160px;font:13px var(--mono);margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+ol.steps{padding-left:20px;max-width:80ch} ol.steps li{margin:4px 0}
+@media (max-width:620px){.run{grid-template-columns:1fr}.run .id{font-size:12px}}
+</style>
+
+<main>
+<h1>ALU Paper Run Plan</h1>
+<p class="lede">New simulations that give each paper its own numbers. The journal keeps the existing nominal results (1 V, 27 °C) and gets a new design (version D) and delay; Conference 1 moves to 0.8 V and a mixed workload; Conference 2 moves to high temperature. No value then appears in two papers. Type each result as Spectre shows it (for example <code>1.234E-9</code>); values are kept in this browser, and the button at the bottom copies them all for you to send.</p>
+
+<div class="strip" id="strip"></div>
+
+<div class="card" style="--k:var(--c1)">
+<span class="tag">Common settings</span>
+<h2>Used by every run unless a section says otherwise</h2>
+<div class="tbl"><table>
+<tr><th>Item</th><th>Setting</th></tr>
+<tr><td>Power test, operands</td><td>vpulse 0 → 1 V, 20p edges · B1 20n/5n/10n · B0 40n/10n/20n · A0 80n/20n/40n · A1 80n/40n/40n (period/delay/width)</td></tr>
+<tr><td>Power test, opcode</td><td>vdc on S3 S2 S1 S0 (1 V for a 1, 0 V for a 0)</td></tr>
+<tr><td>Functional test, opcode</td><td>vpulse · S0 20n/5n/10n · S1 40n/10n/20n · S2 80n/20n/40n · S3 80n/40n/40n</td></tr>
+<tr><td>Static test</td><td>all vdc: A1=1 A0=1 B1=1 B0=0, S3=0 S2=1 S1=0 S0=0 (A=3, B=2, AND)</td></tr>
+<tr><td>Loads, stop time</td><td>10 fF on each output · stop 200n · Outputs → Save All, pwr = total</td></tr>
+<tr><td>Average power</td><td>average(getData(":pwr" ?result "tran"))</td></tr>
+<tr><td>Static power</td><td>average(clip(getData(":pwr" ?result "tran") 50n 200n))</td></tr>
+<tr><td>Temperature</td><td>ADE: Setup → Temperature (default 27)</td></tr>
+</table></div>
+<p class="expect">Testbenches: Normal = your normal ALU power testbench · A = ALU_VER3_TB1 · B = ALU_VER2_TB · C = ALU_VER_C_TB · D = new ALU_VER_D_TB (journal section).</p>
+</div>
+
+<div id="sections"></div>
+
+<div class="actions">
+  <button type="button" id="copy">Copy all results</button>
+  <button type="button" class="ghost" id="show">Show as text</button>
+  <span id="msg" aria-live="polite"></span>
+</div>
+<textarea id="out" hidden readonly aria-label="All results as text"></textarea>
+</main>
+
+<script>
+(function(){
+  var OPS4=["ADD 0000","MUL 0010","AND 0100","XOR 0110"];
+  var OPS12=["ADD 0000","SUB 0001","MUL 0010","DIV 0011","AND 0100","OR 0101","XOR 0110","NOT A 0111","NAND 1100","NOR 1101","XNOR 1110","PASS A 1111"];
+  function grid(prefix, designs, items, fmt){var r=[],n=1;designs.forEach(function(d){items.forEach(function(it){r.push({id:prefix+"-"+(n++),what:fmt(d,it)});});});return r;}
+  var S=[
+   {paper:"Conference 2 · power gating", k:"--c2", id:"c2t", title:"Static power at high temperature",
+    why:"Leakage rises steeply with temperature, so power gating should save far more at 85 °C and 125 °C than at 27 °C. This becomes the main result of Conference 2.",
+    setup:["Static test settings (all vdc).","Setup → Temperature = <b>85</b> for the first three runs, then <b>125</b> for the next three.","Calculator: static-power expression."],
+    runs:grid("C2",["85 °C","125 °C"],["Normal","B","C"],function(t,d){return (d==="Normal"?"Normal ALU":"Version "+d)+", static, "+t;}),
+    expect:"Expect every value to be several times higher than at 27 °C, C to stay the lowest, and the B − C gap to grow with temperature."},
+   {paper:"Conference 2 · power gating", k:"--c2", id:"c2d", title:"Average power at 125 °C",
+    why:"Shows whether gating also lowers average power once leakage is large, which it barely did at 27 °C.",
+    setup:["Temperature = 125.","Power test settings: operands pulsing, opcode as vdc.","Calculator: average-power expression."],
+    runs:grid("C2D",["B","C"],OPS4,function(d,o){return "Version "+d+", "+o+", 125 °C";}),
+    expect:"Expect C below B, with the gap larger for AND and XOR (all four headers off) than for ADD and MUL."},
+   {paper:"Conference 2 · power gating", k:"--c2", id:"c2v", title:"Virtual supplies at 125 °C",
+    why:"A new VVDD figure for Conference 2; the journal keeps the 27 °C one.",
+    setup:["Version C, temperature = 125, functional test with A = 2, B = 3 (A1=1 A0=0 B1=1 B0=1).","Plot VVDD0–VVDD3. Save the plot, or better: File → Save as CSV (send me the CSV).","Read the lowest flat level of each rail while its unit is off."],
+    runs:[{id:"C2V-1",what:"VVDD0 (ADD) off level, V"},{id:"C2V-2",what:"VVDD1 (SUB) off level, V"},{id:"C2V-3",what:"VVDD2 (MUL) off level, V"},{id:"C2V-4",what:"VVDD3 (DIV) off level, V"}],
+    expect:"At 27 °C the off levels were about 0.3–0.65 V. At 125 °C they will probably be lower, because the units leak more."},
+   {paper:"Conference 1 · operand isolation", k:"--c1", id:"c1l", title:"Average power at 0.8 V supply",
+    why:"Tests whether isolation still pays off at a reduced supply. All Conference 1 power numbers come from here and from the mixed workload below.",
+    setup:["Change the VDD source to <b>0.8 V</b>.","Every logic-1 level becomes 0.8 V: pulse v2 = 0.8 on A1 A0 B1 B0, and opcode vdc = 0.8 for each 1 bit.","Power test settings otherwise; temperature 27.","Calculator: average-power expression."],
+    runs:grid("C1L",["Normal","A","B"],OPS4,function(d,o){return (d==="Normal"?"Normal ALU":"Version "+d)+", "+o+", 0.8 V";}),
+    expect:"Expect roughly 0.64 × the 1 V values (power scales with V²), with similar percentage savings."},
+   {paper:"Conference 1 · operand isolation", k:"--c1", id:"c1m", title:"Mixed workload at 1 V",
+    why:"Isolation's weak point: when the opcode changes often, the decoder and isolation cells switch too. This measures the saving under a realistic mix.",
+    setup:["1 V, 27 °C.","Opcode sources as <b>pulses</b> (functional-test settings).","Operand sources as pulses with the power-test settings, but <b>add 2.5n to every delay</b>: B1 7.5n, B0 12.5n, A0 22.5n, A1 42.5n (so opcode and operand edges never coincide).","Stop 200n · average-power expression."],
+    runs:[{id:"C1M-1",what:"Normal ALU, mixed workload"},{id:"C1M-2",what:"Version A, mixed workload"},{id:"C1M-3",what:"Version B, mixed workload"}],
+    expect:"Expect smaller percentage savings than with a fixed opcode, which is itself a useful finding."},
+   {paper:"Journal · new design", k:"--jr", id:"jd", title:"Build version D (full isolation + power gating)",
+    why:"Version D is the journal's new design: version A's isolation on all eight units plus version C's headers on the four arithmetic units. It appears in no conference paper.",
+    steps:["Library Manager: copy <b>ALU_VER3</b> (version A) to <b>ALU_VER_D</b>.","Open your version C cell and copy (select, then copy to ALU_VER_D) the 4 NOT gates and 4 PMOS headers with their wires.","In ALU_VER_D connect them exactly as in version C: EN<sub>k</sub> → NOT → PMOS gate; PMOS source and body → VDD; PMOS drain → VVDD<sub>k</sub>.","Move the VDD pin of each arithmetic unit (adder, subtractor, multiplier, divider) from VDD to its VVDD<sub>k</sub>.","Check and Save, then copy the version C testbench to ALU_VER_D_TB and swap the ALU instance to ALU_VER_D."],
+    runs:[{id:"JD-1",what:"Run 1 (A=3, B=2): windows correct out of 16"},{id:"JD-2",what:"Run 2 (A=2, B=3): windows correct out of 16"},{id:"JD-3",what:"Static power, 27 °C (static settings)"}],
+    expect:"Expect 16/16 for both runs, and static power close to version C's 1.052 nW (a little higher, because of the extra logic isolation cells)."},
+   {paper:"Journal · new design", k:"--jr", id:"jp", title:"Version D average power, all 12 operations",
+    why:"Completes the journal's five-design comparison at nominal conditions.",
+    setup:["1 V, 27 °C, power test settings, opcode as vdc.","Calculator: average-power expression."],
+    runs:OPS12.map(function(o,i){return {id:"JP-"+(i+1),what:"Version D, "+o};}),
+    expect:"Expect values close to version A's (A: 3.172 µW for ADD, 0.879 µW for AND)."},
+   {paper:"Journal · delay", k:"--jr", id:"jt", title:"Delay of all five designs",
+    why:"Power gating and isolation add delay; reviewers always ask for it. Two tests per design.",
+    setup:["<b>Test 1, carry path:</b> opcode ADD as vdc (0000); A1=1, B1=0, B0=1 as vdc; A0 = vpulse 0→1, delay 10n, width 20n, period 40n, 20p edges. Stop 40n. A0 rising makes 2+1=3 become 3+1=4, so Y2 rises.",
+           "Calculator: <code>delay(?wf1 VT(\"/A0\") ?value1 0.5 ?edge1 \"rising\" ?nth1 1 ?wf2 VT(\"/Y2\") ?value2 0.5 ?edge2 \"rising\" ?nth2 1)</code>",
+           "<b>Test 2, operation switch (wake-up):</b> A=3, B=2 as vdc; S3=S1=S0=0 as vdc; S2 = vpulse with v1 = 1, v2 = 0, delay 10n, width 20n, period 40n. At 10 ns the opcode changes from AND to ADD, so Y0 rises (2 → 5).",
+           "Calculator: <code>delay(?wf1 VT(\"/S2\") ?value1 0.5 ?edge1 \"falling\" ?nth1 1 ?wf2 VT(\"/Y0\") ?value2 0.5 ?edge2 \"rising\" ?nth2 1)</code>"],
+    runs:grid("JT",["Normal","A","B","C","D"],["Test 1 (carry)","Test 2 (switch)"],function(d,t){return (d==="Normal"?"Normal ALU":"Version "+d)+", "+t;}),
+    expect:"Expect Test 2 to be clearly slower for C and D, because the adder's rail must wake up. That wake-up delay is a key journal result."}
+  ];
+  var KEY="alu-run-plan-v1", store={};
+  try{store=JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){store={};}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+  var host=document.getElementById("sections"), h="";
+  S.forEach(function(s){
+    h+="<section class='card' style='--k:var("+s.k+")' id='"+s.id+"'><span class='tag'>"+s.paper+"</span><h2>"+s.title+"</h2><p class='why'>"+s.why+"</p>";
+    if(s.steps) h+="<h3>Steps</h3><ol class='steps'>"+s.steps.map(function(x){return "<li>"+x+"</li>";}).join("")+"</ol>";
+    if(s.setup) h+="<h3>Settings</h3><ul class='setup'>"+s.setup.map(function(x){return "<li>"+x+"</li>";}).join("")+"</ul>";
+    h+="<h3>Runs ("+s.runs.length+")</h3><div class='runs'>";
+    s.runs.forEach(function(r){h+="<div class='run' data-id='"+r.id+"'><span class='id'>"+r.id+"</span><span class='what'>"+r.what+"</span><input id='in-"+r.id+"' aria-label='"+r.id+" value' placeholder='value' autocomplete='off'></div>";});
+    h+="</div><p class='expect'>"+s.expect+"</p></section>";
+  });
+  host.innerHTML=h;
+  function refresh(){
+    document.querySelectorAll(".run").forEach(function(row){var v=(store[row.dataset.id]||"").trim();row.classList.toggle("ok",!!v);});
+    var groups={"Conference 1":["c1l","c1m"],"Conference 2":["c2t","c2d","c2v"],"Journal":["jd","jp","jt"]}, sh="";
+    Object.keys(groups).forEach(function(g){var tot=0,done=0;groups[g].forEach(function(id){var s=S.filter(function(x){return x.id===id;})[0];s.runs.forEach(function(r){tot++;if((store[r.id]||"").trim())done++;});});
+      sh+="<div class='tile'><b>"+g+"</b><span class='n'>"+done+" of "+tot+" values entered</span><div class='bar'><i style='width:"+(100*done/tot)+"%'></i></div></div>";});
+    document.getElementById("strip").innerHTML=sh;
+  }
+  document.querySelectorAll(".run input").forEach(function(inp){
+    var id=inp.id.slice(3); inp.value=store[id]||"";
+    inp.addEventListener("input",function(){store[id]=inp.value;save();refresh();});
+  });
+  refresh();
+  function text(){
+    var t="ALU paper new runs\n";
+    S.forEach(function(s){t+="\n["+s.paper+"] "+s.title+"\n";s.runs.forEach(function(r){t+=r.id+"  "+r.what.replace(/<[^>]+>/g,"")+":  "+((store[r.id]||"").trim()||"-")+"\n";});});
+    return t;
+  }
+  var out=document.getElementById("out"), msg=document.getElementById("msg");
+  document.getElementById("show").addEventListener("click",function(){out.value=text();out.hidden=false;out.focus();out.select();});
+  document.getElementById("copy").addEventListener("click",function(){
+    var t=text();
+    try{navigator.clipboard.writeText(t).then(function(){msg.textContent="Copied. Paste it in the chat.";},function(){out.value=t;out.hidden=false;out.select();msg.textContent="Select-all and copy from the box.";});}
+    catch(e){out.value=t;out.hidden=false;out.select();msg.textContent="Select-all and copy from the box.";}
+  });
+})();
+</script>

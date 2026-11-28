@@ -1,0 +1,232 @@
+<title>4-Bit Multiplier from 2-Bit Multipliers</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: same gate-level schematic style as the 2-bit full-schematics page; explanation, parts, one big interactive schematic, tests */
+:root{
+  --paper:#F6F8F4; --grid:#E2E7DF; --ink:#1E2A3A; --muted:#5A6676;
+  --wire:#7A8796; --hi:#E8590C; --gate:#FFFFFF; --panel:#FFFFFF; --line:#D5DBD2;
+  --accent:#0E6E6D; --row:#FFF1E6; --new:#7A3FC2;
+  --sans:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4;
+    --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+    --accent:#4FC2C0; --row:#3A2414; --new:#C9A2FF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#12171D; --grid:#1D252E; --ink:#E4E9EF; --muted:#9AA6B4;
+  --wire:#6F7D8E; --hi:#FF8A3D; --gate:#1A2129; --panel:#171E25; --line:#2A3440;
+  --accent:#4FC2C0; --row:#3A2414; --new:#C9A2FF; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;line-height:1.55;font-size:17px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1240px;margin:0 auto;padding-block:32px 64px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 10px;letter-spacing:-0.01em;text-wrap:balance}
+h2{font-size:23px;margin:36px 0 8px;text-wrap:balance}
+p{max-width:76ch;margin:0 0 12px}
+code{font-family:var(--mono);font-size:.92em}
+.lede{color:var(--muted)}
+.bench{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:12px}
+.sw{font:600 16px var(--mono);display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;border:2px solid var(--wire);background:transparent;color:var(--ink);cursor:pointer}
+.sw b{display:inline-block;min-width:1ch;color:var(--wire)}
+.sw[aria-pressed="true"]{border-color:var(--hi)} .sw[aria-pressed="true"] b{color:var(--hi)}
+.sw:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.readout{font-size:17px;color:var(--muted);margin-bottom:10px}
+.readout strong{color:var(--ink);font-family:var(--mono)}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--muted);margin-top:10px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+svg.sch{display:block;width:100%;height:auto;margin:0 auto}
+.w{stroke:var(--wire);stroke-width:2;fill:none;stroke-linecap:round}
+.w.hi{stroke:var(--hi);stroke-width:2.6}
+.dot{fill:var(--wire)} .dot.hi{fill:var(--hi)}
+.g{fill:var(--gate);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.inst{font:600 13px var(--mono);fill:var(--accent)}
+.lbl{font:600 13px var(--mono);fill:var(--ink)}
+.pin{font:700 18px var(--mono);fill:var(--ink)}
+.pl{font:600 11px var(--mono);fill:var(--ink)}
+.nl{font:600 11px var(--mono);fill:var(--new)}
+.val{font:700 18px var(--mono);fill:var(--wire)} .val.hi{fill:var(--hi)}
+.grp{fill:none;stroke:var(--wire);stroke-width:1;stroke-dasharray:5 4}
+.gtl{font:700 14px var(--sans);fill:var(--muted)}
+.tbl{overflow-x:auto;margin:8px 0 14px}
+table{border-collapse:collapse;font-size:15px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;white-space:nowrap}
+th{background:var(--paper)} td{font-family:var(--mono);font-size:14px}
+.math{font:600 17px var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:pre;max-width:100%}
+.note{border-left:3px solid var(--hi);padding:8px 12px;margin:12px 0;background:var(--row);border-radius:0;max-width:78ch}
+</style>
+
+<main>
+<h1>4-Bit Multiplier from 2-Bit Multipliers</h1>
+<p class="lede">A 4 × 4 multiplier (8-bit product) built from four of your verified 2-bit MULTIPLIER cells and ten FULL_ADDERs. Every block and every wire is drawn. Switch A and B; wires at logic 1 turn orange. Checked for all 256 input pairs with no errors.</p>
+
+<h2>The idea</h2>
+<p>Split each 4-bit number into a high half and a low half: A = 4·Ah + Al and B = 4·Bh + Bl (Ah = A3A2, Al = A1A0, Bh = B3B2, Bl = B1B0). Then</p>
+<div class="math">A × B = 16·(Ah×Bh) + 4·(Ah×Bl + Al×Bh) + (Al×Bl)
+        └── M3 ──┘    └─ M1 ─┘ └─ M2 ─┘   └─ M0 ─┘</div>
+<p>Four 2-bit multipliers make the four partial products. Stage 1 adds the two middle ones (M1 + M2). Stage 2 adds that sum, shifted two places left, to M3 and M0 placed side by side.</p>
+<div class="tbl"><table>
+<tr><th>Block</th><th>Cell</th><th>Computes</th><th>Inputs</th><th>Outputs</th></tr>
+<tr><td>M0</td><td>MULTIPLIER</td><td>Al × Bl</td><td>A1 A0, B1 B0</td><td>X0_3 … X0_0 (bits 3–0 of the product)</td></tr>
+<tr><td>M1</td><td>MULTIPLIER</td><td>Ah × Bl</td><td>A3 A2, B1 B0</td><td>X1_3 … X1_0</td></tr>
+<tr><td>M2</td><td>MULTIPLIER</td><td>Al × Bh</td><td>A1 A0, B3 B2</td><td>X2_3 … X2_0</td></tr>
+<tr><td>M3</td><td>MULTIPLIER</td><td>Ah × Bh</td><td>A3 A2, B3 B2</td><td>X3_3 … X3_0 (bits 7–4 of the product)</td></tr>
+<tr><td>F1_0–F1_3</td><td>4 × FULL_ADDER</td><td>stage 1: X1 + X2</td><td>X1_k, X2_k, carry</td><td>T0–T3, carry out T4</td></tr>
+<tr><td>F2_2–F2_7</td><td>6 × FULL_ADDER</td><td>stage 2: bits 2–7 of the product</td><td>X0 / X3 bits, T bits, carry</td><td>P2–P7</td></tr>
+</table></div>
+<p><b>Total:</b> 4 MULTIPLIER + 10 FULL_ADDER. P0 and P1 come straight from M0. Make it a new cell, for example <code>MUL4_CASCADE</code>, with input pins A3–A0, B3–B0, output pins P7–P0, and VDD, GND.</p>
+
+<h2>Full schematic</h2>
+<div class="bench">
+  <p style="font-size:14px;color:var(--muted);margin:0 0 4px">Inputs</p>
+  <div class="controls" id="sws"></div>
+  <div class="readout" id="ro"></div>
+  <div class="scroll"><svg class="sch" id="sch" role="img" aria-label="4-bit multiplier from four 2-bit multipliers and ten full adders" style="max-width:1240px;min-width:980px"></svg></div>
+  <div class="key">
+    <span><svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" class="w hi"/></svg>Wire at logic 1</span>
+    <span><svg width="34" height="10"><line x1="2" y1="5" x2="32" y2="5" class="w"/></svg>Wire at logic 0</span>
+    <span><svg width="14" height="14"><circle cx="7" cy="7" r="4" class="dot"/></svg>Dot = joined; a crossing without a dot is not connected</span>
+  </div>
+</div>
+
+<h2>Connection table</h2>
+<div class="tbl" id="ctab"></div>
+
+<h2>Test cases</h2>
+<div class="tbl" id="ttab"></div>
+
+<h2>Fitting it into the 4-bit ALU</h2>
+<div class="note">The product is 8 bits (P7–P0), but the slice ALU only has outputs Y4–Y0. To add MUL you would place <code>MUL4_CASCADE</code> in the 4-bit top cell (it can reuse nothing from the slices, because the slices' own multipliers only see their half of A and B), add outputs Y7–Y5, and add a 2:1 mux on each output bit that picks the multiplier result when the opcode is MUL (S2S1S0 = 010) and the slices' result otherwise. If that is too much work, use option A: remove the multiplier and divider from the slices and support 10 operations.</div>
+</main>
+
+<script>
+(function(){
+  var S={A3:1,A2:0,A1:1,A0:1,B3:0,B2:1,B1:1,B0:0};
+  var s='';
+  function L(x1,y1,x2,y2,n){s+='<line class="w" data-net="'+n+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';}
+  function P(d,n){s+='<path class="w" data-net="'+n+'" d="'+d+'"/>';}
+  function D(x,y,n){s+='<circle class="dot" data-net="'+n+'" cx="'+x+'" cy="'+y+'" r="4"/>';}
+  function T(x,y,t,c,a){s+='<text class="'+c+'" x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'">'+t+'</text>';}
+  // ---------- geometry ----------
+  var RAIL={A3:40,A2:80,A1:120,A0:160,B3:200,B2:240,B1:280,B0:320};
+  var MX=400,MW=150,MH=150,MY=[90,270,450,630];
+  var C2X=800,FW=150,FH=110,C2Y=[90,230,370,510];
+  var C3X=1100,C3Y={2:660,3:810,4:960,5:1110,6:1260,7:1410};
+  var OX=1420;
+  var MIN=[{A1:'A1',A0:'A0',B1:'B1',B0:'B0'},{A1:'A3',A0:'A2',B1:'B1',B0:'B0'},{A1:'A1',A0:'A0',B1:'B3',B0:'B2'},{A1:'A3',A0:'A2',B1:'B3',B0:'B2'}];
+  var MTXT=['Al × Bl','Ah × Bl','Al × Bh','Ah × Bh'];
+  var MPIN=['A1','A0','B1','B0'], MOUT=['P3','P2','P1','P0'];
+  function draw(){
+    s='';
+    var maxY={};
+    Object.keys(RAIL).forEach(function(n){var x=RAIL[n];T(x,28,n,'pin','middle');s+='<circle class="dot" data-net="'+n+'" cx="'+x+'" cy="44" r="5"/>';});
+    // multipliers
+    var mOutY={};
+    MY.forEach(function(y,m){
+      s+='<rect class="g" x="'+MX+'" y="'+y+'" width="'+MW+'" height="'+MH+'" rx="6"/>';
+      T(MX,y-8,'M'+m+'  (MULTIPLIER)','inst');T(MX+MW/2,y+MH/2+5,MTXT[m],'gtl','middle');
+      MPIN.forEach(function(p,i){var py=y+25+i*30,r=MIN[m][p];T(MX+6,py+4,p,'pl');D(RAIL[r],py,r);L(RAIL[r],py,MX,py,r);maxY[r]=Math.max(maxY[r]||0,py);});
+      MOUT.forEach(function(p,i){var py=y+25+i*30;T(MX+MW-6,py+4,p,'pl','end');mOutY['X'+m+'_'+(3-i)]=py;});
+    });
+    Object.keys(RAIL).forEach(function(n){L(RAIL[n],44,RAIL[n],maxY[n],n);});
+    // full adder helper
+    function fa(x,y,name,pins){ // pins: {A,B,Cin} nets (strings) ; returns pin ys
+      s+='<rect class="g" x="'+x+'" y="'+y+'" width="'+FW+'" height="'+FH+'" rx="6"/>';T(x,y-8,name+'  (FULL_ADDER)','inst');
+      [['A',25],['B',55],['Cin',85]].forEach(function(e){T(x+6,y+e[1]+4,e[0],'pl');});
+      [['S',30],['Cout',85]].forEach(function(e){T(x+FW-6,y+e[1]+4,e[0],'pl','end');});
+      return {A:y+25,B:y+55,Cin:y+85,S:y+30,Cout:y+85};
+    }
+    var c2=[],c3={};
+    C2Y.forEach(function(y,k){c2.push(fa(C2X,y,'F1_'+k));});
+    [2,3,4,5,6,7].forEach(function(j){c3[j]=fa(C3X,C3Y[j],'F2_'+j);});
+    // channel-1 tracks: multiplier outputs to their targets
+    var trk=570;
+    function route(net,srcY,dstX,dstY){var x=trk;trk+=12;L(MX+MW,srcY,x,srcY,net);L(x,srcY,x,dstY,net);L(x,dstY,dstX,dstY,net);if(srcY!==dstY)D(x,srcY,net);}
+    function routeSimple(net,srcY,dstX,dstY){var x=trk;trk+=11;P('M'+(MX+MW)+' '+srcY+' H'+x+' V'+dstY+' H'+dstX,net);}
+    for(var k=0;k<4;k++){routeSimple('X1_'+k,mOutY['X1_'+k],C2X,c2[k].A);routeSimple('X2_'+k,mOutY['X2_'+k],C2X,c2[k].B);}
+    routeSimple('X0_2',mOutY.X0_2,C3X,c3[2].A);routeSimple('X0_3',mOutY.X0_3,C3X,c3[3].A);
+    for(k=0;k<4;k++)routeSimple('X3_'+k,mOutY['X3_'+k],C3X,c3[4+k].A);
+    var yP1=1570,yP0=1610;
+    routeSimple('X0_1',mOutY.X0_1,OX,yP1);routeSimple('X0_0',mOutY.X0_0,OX,yP0);
+    // GND inputs
+    function gnd(x,y){L(x-40,y,x,y,'gnd');T(x-44,y+4,'GND','pl','end');}
+    gnd(C2X,c2[0].Cin);gnd(C3X,c3[2].Cin);gnd(C3X,c3[7].B);
+    // stage-1 carry chain
+    function chain(x,from,to,net){P('M'+(x+FW)+' '+from.Cout+' H'+(x+FW+16)+' V'+(to.A-49)+' H'+(x-22)+' V'+to.Cin+' H'+x,net);}
+    for(k=0;k<3;k++)chain(C2X,c2[k],c2[k+1],'C1_'+(k+1));
+    // stage-1 sums to stage 2 B inputs (channel 2 tracks)
+    var t2=990;
+    for(k=0;k<4;k++){var x=t2+k*12;P('M'+(C2X+FW)+' '+c2[k].S+' H'+x+' V'+c3[k+2].B+' H'+C3X,'T'+k);}
+    P('M'+(C2X+FW)+' '+c2[3].Cout+' H'+(t2+48)+' V'+c3[6].B+' H'+C3X,'T4');
+    T(C2X+FW+4,c2[3].Cout-6,'T4','pl');
+    // stage-2 carry chain
+    [2,3,4,5,6].forEach(function(j){chain(C3X,c3[j],c3[j+1],'C2_'+(j+1));});
+    L(C3X+FW,c3[7].Cout,C3X+FW+30,c3[7].Cout,'');T(C3X+FW+36,c3[7].Cout+4,'open (always 0)','pl');
+    // outputs
+    function out(net,y,name){L(OX,y,OX,y,net);s+='<circle class="dot" data-net="'+net+'" cx="'+OX+'" cy="'+y+'" r="5"/>';T(OX+12,y+6,name,'pin');s+='<text class="val" data-net="'+net+'" data-val="'+net+'" x="'+(OX+56)+'" y="'+(y+6)+'">0</text>';}
+    [2,3,4,5,6,7].forEach(function(j){L(C3X+FW,c3[j].S,OX,c3[j].S,'P'+j);out('P'+j,c3[j].S,'P'+j);});
+    out('X0_1',yP1,'P1');out('X0_0',yP0,'P0');
+    // net labels on key wires
+    for(k=0;k<4;k++){T(C2X-6,c2[k].A-4,'X1_'+k,'nl','end');T(C2X-6,c2[k].B-4,'X2_'+k,'nl','end');T(C2X+FW+4,c2[k].S-6,'T'+k,'pl');}
+    T(C3X-6,c3[2].A-4,'X0_2','nl','end');T(C3X-6,c3[3].A-4,'X0_3','nl','end');
+    for(k=0;k<4;k++)T(C3X-6,c3[4+k].A-4,'X3_'+k,'nl','end');
+    [2,3,4,5,6].forEach(function(j){T(C3X-6,c3[j].B-4,'T'+(j-2),'nl','end');});
+    T(C2X,40,'Stage 1: T = M1 + M2','lbl');T(C3X,630,'Stage 2: product bits P2–P7','lbl');
+    var svg=document.getElementById('sch');svg.setAttribute('viewBox','0 0 1520 1640');svg.innerHTML=s;
+  }
+  // ---------- logic ----------
+  function mul2(a1,a0,b1,b0){var x=a1&b0,z=a0&b1,c=x&z,q=a1&b1;return [a0&b0,x^z,q^c,q&c];}
+  function nets(){
+    var n={};for(var k in S)n[k]=S[k];
+    var M=[mul2(S.A1,S.A0,S.B1,S.B0),mul2(S.A3,S.A2,S.B1,S.B0),mul2(S.A1,S.A0,S.B3,S.B2),mul2(S.A3,S.A2,S.B3,S.B2)];
+    for(var m=0;m<4;m++)for(k=0;k<4;k++)n['X'+m+'_'+k]=M[m][k];
+    var c=0,T=[];
+    for(k=0;k<4;k++){var t=M[1][k]+M[2][k]+c;T.push(t&1);c=t>>1;if(k<3)n['C1_'+(k+1)]=c;}
+    T.push(c);for(k=0;k<5;k++)n['T'+k]=T[k];
+    var Aj={2:M[0][2],3:M[0][3],4:M[3][0],5:M[3][1],6:M[3][2],7:M[3][3]},Bj={2:T[0],3:T[1],4:T[2],5:T[3],6:T[4],7:0};
+    c=0;for(var j=2;j<=7;j++){var u=Aj[j]+Bj[j]+c;n['P'+j]=u&1;c=u>>1;if(j<7)n['C2_'+(j+1)]=c;}
+    n.gnd=0;return n;
+  }
+  var box=document.getElementById('sws');
+  Object.keys(S).forEach(function(k){var b=document.createElement('button');b.className='sw';b.type='button';b.dataset.k=k;b.innerHTML=k+' <b>0</b>';
+    b.addEventListener('click',function(){S[k]^=1;render();});box.appendChild(b);});
+  function render(){
+    var n=nets(),svg=document.getElementById('sch');
+    svg.querySelectorAll('[data-net]').forEach(function(el){el.classList.toggle('hi',!!n[el.dataset.net]);});
+    svg.querySelectorAll('[data-val]').forEach(function(el){el.textContent=n[el.dataset.val];});
+    var A=S.A3*8+S.A2*4+S.A1*2+S.A0,B=S.B3*8+S.B2*4+S.B1*2+S.B0,p=0,bits='';
+    var pb=[n.X0_0,n.X0_1,n.P2,n.P3,n.P4,n.P5,n.P6,n.P7];pb.forEach(function(v,i){p+=v<<i;});for(var i=7;i>=0;i--)bits+=pb[i];
+    document.getElementById('ro').innerHTML='A = '+A+', B = '+B+' → P7…P0 = <strong>'+bits+'</strong> = '+p+(p===A*B?' ✓ (= '+A+' × '+B+')':' ✗');
+    document.querySelectorAll('.sw').forEach(function(x){var k=x.dataset.k;x.setAttribute('aria-pressed',S[k]?'true':'false');x.querySelector('b').textContent=S[k];});
+  }
+  // ---------- tables ----------
+  var rows=[
+    ['M0','MULTIPLIER','A1','A0','B1','B0','—','X0_3 X0_2 X0_1(=P1) X0_0(=P0)'],
+    ['M1','MULTIPLIER','A3','A2','B1','B0','—','X1_3 X1_2 X1_1 X1_0'],
+    ['M2','MULTIPLIER','A1','A0','B3','B2','—','X2_3 X2_2 X2_1 X2_0'],
+    ['M3','MULTIPLIER','A3','A2','B3','B2','—','X3_3 X3_2 X3_1 X3_0']];
+  var h='<table><tr><th>Instance</th><th>Cell</th><th>A1</th><th>A0</th><th>B1</th><th>B0</th><th></th><th>P3 P2 P1 P0 →</th></tr>';
+  rows.forEach(function(r){h+='<tr>'+r.map(function(v){return '<td>'+v+'</td>';}).join('')+'</tr>';});
+  h+='</table><table style="margin-top:10px"><tr><th>Instance</th><th>Cell</th><th>A</th><th>B</th><th>Cin</th><th>S</th><th>Cout</th></tr>';
+  var fr=[['F1_0','X1_0','X2_0','GND','T0','C1_1'],['F1_1','X1_1','X2_1','C1_1','T1','C1_2'],['F1_2','X1_2','X2_2','C1_2','T2','C1_3'],['F1_3','X1_3','X2_3','C1_3','T3','T4'],
+    ['F2_2','X0_2','T0','GND','P2','C2_3'],['F2_3','X0_3','T1','C2_3','P3','C2_4'],['F2_4','X3_0','T2','C2_4','P4','C2_5'],['F2_5','X3_1','T3','C2_5','P5','C2_6'],['F2_6','X3_2','T4','C2_6','P6','C2_7'],['F2_7','X3_3','GND','C2_7','P7','(open)']];
+  fr.forEach(function(r){h+='<tr><td>'+r[0]+'</td><td>FULL_ADDER</td>'+r.slice(1).map(function(v){return '<td>'+v+'</td>';}).join('')+'</tr>';});
+  h+='</table><p style="font-size:14px;color:var(--muted)">P0 = X0_0 and P1 = X0_1 (wires straight from M0 to the output pins). Every block also connects VDD → VDD and GND → GND.</p>';
+  document.getElementById('ctab').innerHTML=h;
+  var cases=[[0,9],[1,13],[3,3],[11,6],[9,7],[12,12],[15,15]],th='<table><tr><th>A</th><th>B</th><th>P7 … P0</th><th>Product</th></tr>';
+  cases.forEach(function(c){var p=c[0]*c[1];th+='<tr><td>'+c[0].toString(2).padStart(4,'0')+' ('+c[0]+')</td><td>'+c[1].toString(2).padStart(4,'0')+' ('+c[1]+')</td><td>'+p.toString(2).padStart(8,'0')+'</td><td>'+p+'</td></tr>';});
+  document.getElementById('ttab').innerHTML=th+'</table>';
+  draw();render();
+})();
+</script>
